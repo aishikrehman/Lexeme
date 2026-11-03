@@ -60,7 +60,9 @@ const configReady = getJSON("/api/config").then(c => (SITE = c)).then(c => { if 
 configReady.then(() => { if (serverOk === false && window.LX?.index) LX.index.get(getLang()); });
 // Which dictionary to show — "both", "wd" (Wikidata lexemes) or "wikt" (bn.wiktionary) — one choice for the whole
 // site (home, search, word list). Kept in this browser and, logged in, on the server (it arrives as LX_SOURCE).
-const getSource = () => { try { return window.LX_SOURCE || localStorage.getItem("lx_source") || "wd"; } catch (e) { return window.LX_SOURCE || "wd"; } }; // default: Wikidata only
+// Wiktionary switched off in the user's settings: only Wikidata everywhere
+const WIKT_ON = window.LX_PREFS?.wikt !== false;
+const getSource = () => { if (!WIKT_ON) return "wd"; try { return window.LX_SOURCE || localStorage.getItem("lx_source") || "wd"; } catch (e) { return window.LX_SOURCE || "wd"; } }; // default: Wikidata only
 function setSource(v) {
   if (!/^(both|wd|wikt)$/.test(v) || v === getSource()) return; window.LX_SOURCE = v;
   try { localStorage.setItem("lx_source", v); } catch (e) {}

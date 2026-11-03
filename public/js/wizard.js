@@ -76,13 +76,57 @@ const CFG = {
     conditional: { qid: "Q625581", en: "conditional", bn: "শর্তজ্ঞাপক" },
   },
   qualities: { animate: "Q51927507", inanimate: "Q51927539" },
+  // Mode of derivation (P5886): every kind in real use on Wikidata lexemes, with the item each one uses there.
+  // The first keys (inheritance, borrowing, learned, calque) are also what the bulk sheet's column accepts.
   derivationModes: {
-    inheritance: { label: "উত্তরাধিকার (তদ্ভব, inheritance)", qid: "Q200586" },
-    borrowing: { label: "কৃতঋণ (borrowing)", qid: "Q1455220" },
-    learned: { label: "শাস্ত্রীয় কৃতঋণ (তৎসম, learned borrowing)", term: "learned borrowing" },
-    calque: { label: "অনুবাদঋণ (calque)", term: "calque" },
-  },
-  headRelations: {
+    inheritance: { label: "উত্তরাধিকার (তদ্ভব, inheritance)", qid: "Q56611986", group: "ঋণ ও উত্তরাধিকার" },
+    borrowing: { label: "কৃতঋণ (borrowing)", qid: "Q1345001", group: "ঋণ ও উত্তরাধিকার" },
+    learned: { label: "শাস্ত্রীয় কৃতঋণ (তৎসম, learned borrowing)", qid: "Q845079", group: "ঋণ ও উত্তরাধিকার" },
+    calque: { label: "অনুবাদঋণ (calque)", qid: "Q204826", group: "ঋণ ও উত্তরাধিকার" },
+    semilearned: { label: "অর্ধতৎসম (semi-tatsama)", qid: "Q115913297", group: "ঋণ ও উত্তরাধিকার" },
+    sanskritism: { label: "সংস্কৃতায়ন (Sanskritism)", qid: "Q7419022", group: "ঋণ ও উত্তরাধিকার" },
+    semanticLoan: { label: "অর্থঋণ (semantic loan)", qid: "Q1758487", group: "ঋণ ও উত্তরাধিকার" },
+    reborrowing: { label: "পুনঃঋণ (reborrowing)", qid: "Q973211", group: "ঋণ ও উত্তরাধিকার" },
+    phonoSemantic: { label: "ধ্বনি-অর্থ মিলিয়ে ঋণ (phono-semantic matching)", qid: "Q1128781", group: "ঋণ ও উত্তরাধিকার" },
+    hybrid: { label: "সংকর শব্দ (hybridism)", qid: "Q1118483", group: "ঋণ ও উত্তরাধিকার" },
+    integration: { label: "ধ্বনিগত আত্তীকরণ (phonological integration)", qid: "Q110096652", group: "ঋণ ও উত্তরাধিকার" },
+    diglossic: { label: "দ্বিভাষিক সংস্পর্শ (diglossic contact)", qid: "Q115943067", group: "ঋণ ও উত্তরাধিকার" },
+    suffix: { label: "প্রত্যয়যোগে গঠন (suffix derivation)", qid: "Q12158870", group: "শব্দগঠন" },
+    nominalisation: { label: "বিশেষ্যকরণ (nominalisation)", qid: "Q1500667", group: "শব্দগঠন" },
+    deverbalNoun: { label: "ক্রিয়া থেকে বিশেষ্য (deverbal noun)", qid: "Q140825493", group: "শব্দগঠন" },
+    adjectivization: { label: "বিশেষণকরণ (adjectivization)", qid: "Q357755", group: "শব্দগঠন" },
+    verbalization: { label: "ক্রিয়াকরণ (verbalization)", qid: "Q5694504", group: "শব্দগঠন" },
+    denominalVerb: { label: "নামধাতু — বিশেষ্য থেকে ক্রিয়া (denominal verb)", qid: "Q140460524", group: "শব্দগঠন" },
+    deadjectivalVerb: { label: "বিশেষণ থেকে ক্রিয়া (deadjectival verb)", qid: "Q141022863", group: "শব্দগঠন" },
+    adverbialization: { label: "ক্রিয়াবিশেষণকরণ (adverbialization)", qid: "Q3624937", group: "শব্দগঠন" },
+    interjectionalization: { label: "আবেগসূচককরণ (interjectionalization)", qid: "Q12127844", group: "শব্দগঠন" },
+    conversion: { label: "শ্রেণিবদল (conversion)", qid: "Q1783534", group: "শব্দগঠন" },
+    diminutive: { label: "ক্ষুদ্রার্থক (diminutive)", qid: "Q108709", group: "শব্দগঠন" },
+    augmentative: { label: "বৃহদার্থক (augmentative)", qid: "Q1358239", group: "শব্দগঠন" },
+    reduplication: { label: "দ্বিরুক্তি (reduplication)", qid: "Q221446", group: "শব্দগঠন" },
+    backFormation: { label: "পশ্চাদ্গঠন (back-formation)", qid: "Q989162", group: "শব্দগঠন" },
+    negation: { label: "নঞর্থক (negation)", qid: "Q1478451", group: "শব্দগঠন" },
+    grammaticalization: { label: "ব্যাকরণিকীকরণ (grammaticalization)", qid: "Q1358208", group: "শব্দগঠন" },
+    clipping: { label: "অংশচ্ছেদ (clipping)", qid: "Q853463", group: "সংক্ষেপ ও মিশ্রণ" },
+    abbreviation: { label: "সংক্ষেপণ (abbreviation)", qid: "Q102786", group: "সংক্ষেপ ও মিশ্রণ" },
+    acronym: { label: "মুণ্ডমাল শব্দ (acronym)", qid: "Q101244", group: "সংক্ষেপ ও মিশ্রণ" },
+    contraction: { label: "সংকোচন (contraction)", qid: "Q126473", group: "সংক্ষেপ ও মিশ্রণ" },
+    blending: { label: "মিশ্রণ (blending)", qid: "Q115942947", group: "সংক্ষেপ ও মিশ্রণ" },
+    portmanteau: { label: "জোড়কলম শব্দ (portmanteau)", qid: "Q208674", group: "সংক্ষেপ ও মিশ্রণ" },
+    corruption: { label: "অপভ্রংশ (corruption)", qid: "Q4923918", group: "ধ্বনি পরিবর্তন" },
+    assimilation: { label: "সমীভবন (assimilation)", qid: "Q148877", group: "ধ্বনি পরিবর্তন" },
+    metathesis: { label: "বর্ণবিপর্যয় (metathesis)", qid: "Q191090", group: "ধ্বনি পরিবর্তন" },
+    epenthesis: { label: "আগম (epenthesis)", qid: "Q878035", group: "ধ্বনি পরিবর্তন" },
+    savarabhakti: { label: "স্বরভক্তি / বিপ্রকর্ষ (savarabhakti)", qid: "Q3506209", group: "ধ্বনি পরিবর্তন" },
+    apheresis: { label: "আদিলোপ (apheresis)", qid: "Q618563", group: "ধ্বনি পরিবর্তন" },
+    apocope: { label: "অন্ত্যলোপ (apocope)", qid: "Q112154", group: "ধ্বনি পরিবর্তন" },
+    elision: { label: "লোপ (elision)", qid: "Q650250", group: "ধ্বনি পরিবর্তন" },
+    extension: { label: "অর্থপ্রসার (extension of meaning)", qid: "Q115378929", group: "অর্থ পরিবর্তন" },
+    narrowing: { label: "অর্থসংকোচ (contraction of meaning)", qid: "Q115379188", group: "অর্থ পরিবর্তন" },
+    transfer: { label: "অর্থসংক্রম (transfer of meaning)", qid: "Q115379210", group: "অর্থ পরিবর্তন" },
+    semanticAnalogue: { label: "অর্থসাদৃশ্য (semantic analogue)", qid: "Q118244931", group: "অর্থ পরিবর্তন" },
+    suppletion: { label: "পরিপূরকতা (suppletion)", qid: "Q324982", group: "অর্থ পরিবর্তন" },
+  },  headRelations: {
     adjectival: { label: "বিশেষণমূলক", term: "adjectival modifier" },
     possessive: { label: "সম্বন্ধমূলক", term: "possessive nominal modifier" },
     subject: { label: "কর্তা", term: "nominal subject" },
@@ -91,7 +135,7 @@ const CFG = {
   },
   origins: {
     tatsama: { label: "তৎসম", hint: "sanskrit", mode: "learned" },
-    ardhatatsama: { label: "অর্ধতৎসম", hint: "sanskrit", mode: "inheritance" },
+    ardhatatsama: { label: "অর্ধতৎসম", hint: "sanskrit", mode: "semilearned" },
     tadbhava: { label: "তদ্ভব", hint: "prakrit|pali|sanskrit", mode: "inheritance" },
     deshi: { label: "দেশি", hint: "", mode: "" },
     persoarabic: { label: "আরবি-ফারসি", hint: "persian|arabic|turkish", mode: "borrowing" },
@@ -782,6 +826,13 @@ async function resolveTerm(term, type = "item") {
   const hit = type === "property" ? j.search.find(r => (r.label || "").toLowerCase() === term.toLowerCase()) : j.search[0];
   const q = hit?.id || ""; termCache.set(k, q); return q;
 }
+// derivation modes in groups; an existing lexeme's value shows as its name
+const modeKeyOf = q => Object.keys(CFG.derivationModes).find(k => CFG.derivationModes[k].qid === q) || "";
+function modeOptions(cur) {
+  const groups = {};
+  for (const [k, v] of Object.entries(CFG.derivationModes)) (groups[v.group || ""] ||= []).push([k, v.label]);
+  return Object.entries(groups).map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(([k, l]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</optgroup>`).join("");
+}
 const resolveOpt = async o => (o ? (o.qid || (o.term ? await resolveTerm(o.term) : "")) : "");
 async function loadPopular() {
   const lang = /^Q\d+$/.test(draft.language) ? draft.language : "Q9610";
@@ -1195,7 +1246,7 @@ function renderLexeme() {
       return `<div class="rowcard">
       ${field("শব্দের উৎস", `<select data-hook="origin" data-i="${i}"><option value="">ঠিক করা হয়নি</option>${opts(Object.entries(CFG.origins).map(([k, v]) => [k, v.label]), c._origin || "")}</select>`)}
       ${field("মূল শব্দ (লেক্সিম)", valueEditor(`${b}.value`, P.derivedFrom, { hint: o?.hint || "" }), o?.hint ? `আগে দেখানো হবে: ${o.hint.split("|").join(", ")}` : "")}
-      ${field(plab(P.derivMode), `<select data-hook="mode" data-i="${i}"><option value="">বাছুন…</option>${opts(Object.entries(CFG.derivationModes).map(([k, v]) => [k, v.label]), c._modeKey || "")}</select>${valueEditor(`${b}.quals.${mj}.value`, P.derivMode)}`)}
+      ${field(plab(P.derivMode), `<select data-hook="mode" data-i="${i}"><option value="">বাছুন…</option>${modeOptions(c._modeKey || modeKeyOf(c.quals[mj]?.value))}</select>${valueEditor(`${b}.quals.${mj}.value`, P.derivMode)}`)}
       ${field(plab(P.objectForm), valueEditor(`${b}.quals.${fj}.value`, P.objectForm, { scope: `${b}.value` }), "ঐচ্ছিক: মূল শব্দের নির্দিষ্ট রূপ।")}
       <div class="f" style="flex-basis:100%"><span class="fl">কোন অর্থের ব্যুৎপত্তি ${plab(P.subjSense)}</span>${etySenseChecks(i)}</div>
       <div style="flex-basis:100%">${extraQualChips(c, [P.derivMode, P.objectForm, P.subjSense])}${tagOf(c)} ${refNote(c)}</div>
@@ -1242,6 +1293,7 @@ function renderSenses() {
       <button class="x" data-act="removeSense" data-i="${i}" aria-label="অর্থ ${toBn(i + 1)} সরান">×</button></div>`;
     if (s._collapsed) return `<section class="blk sense-card collapsed tone-${i % 6}" id="sense-${s._key}">${head}</section>`;
     return `<section class="blk sense-card tone-${i % 6}" id="sense-${s._key}">${head}
+    ${s._ref ? `<div class="wikt-hint"><b>উইকিঅভিধানে:</b> ${esc(s._ref)}</div>` : ""}
     <div class="row">${langs.map(l => field(`সংজ্ঞা (${l})`, `<textarea lang="${l}" rows="2" data-bind="${hp}.gloss.${l}">${esc(s.gloss[l] || "")}</textarea>`)).join("")}</div>
     <div class="row">${field(plab(P.item), propList(hp, P.item, "senses", { rr: "senses" }), "এই অর্থ যে উইকি উপাত্ত আইটেমকে বোঝায়।")}</div>
     ${optFields(hp, "senses", [{ prop: P.synonym, help: "একই অর্থের অন্য শব্দের অর্থ।" }, ...(hasItem && !hasTr ? [] : [{ prop: P.translation, help: "অন্য ভাষার লেক্সিম খুঁজে তার অর্থ বাছুন।" }])])}
@@ -1364,7 +1416,7 @@ function uncoveredSummary() {
   scan("Lexeme", draft, "lexeme"); draft.forms.forEach(f => scan(f._id || "form", f, "form")); draft.senses.forEach(s => scan(s._id || "sense", s, "sense"));
   return out;
 }
-const SUMMARY_PREFIX = "লেক্সিম.বাংলা: ";
+const SUMMARY_PREFIX = `${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}: `; // edit summaries carry the site's (admin-set) name
 const autoSummary = () => (draft.existingId ? `“${nfc(draft.lemma)}” (${draft.existingId}) হালনাগাদ` : `নতুন লেক্সিম “${nfc(draft.lemma)}”`);
 const editSummary = () => SUMMARY_PREFIX + (nfc($("#summary").value) || autoSummary());
 const issueRow = (cls, m, loc) => `<div class="msg ${cls} issue"><span>${esc(m)}</span>${loc ? `<button class="btn small ghost" data-act="fixAt" data-loc="${esc(JSON.stringify(loc))}">ঠিক করুন</button>` : ""}</div>`;
@@ -1389,12 +1441,14 @@ function renderReview() {
   </section>
   ${unc.length ? `<section class="blk">${sectionHead("যেসব বিবৃতির আলাদা ঘর নেই", "এগুলো উইকি উপাত্তে আছে এবং “অন্যান্য বিবৃতি” অংশে দেখা যায়। না বদলালে অপরিবর্তিত থাকবে।")}
     <div class="tbl-wrap"><table><thead><tr><th>প্রপার্টি</th><th>ডেটাটাইপ</th><th>কোথায়</th></tr></thead><tbody>${Object.entries(grouped).map(([p, ws]) => `<tr><td>${plab(p)}</td><td class="muted">${esc(DT[p] || "")}</td><td>${esc([...new Set(ws)].join(", "))}</td></tr>`).join("")}</tbody></table></div></section>` : ""}
-  <section class="blk"><h3>সম্পাদনা-পরিকল্পনা${tipI((plan.phase1.id ? `প্রথম সম্পাদনায় ${plan.phase1.id}-এর শুধু বদলানো অংশ পাঠানো হবে` : "প্রথম সম্পাদনায় লেক্সিমটি তৈরি হবে") + "।" + (plan.phase2.length ? ` এরপর ${toBn(plan.phase2.length)}টি সম্পাদনায় নতুন রূপ বা অর্থের সঙ্গে যুক্ত বিবৃতি যোগ হবে।` : ""))}</h3>
+  ${showPlan() ? `<section class="blk"><h3>সম্পাদনা-পরিকল্পনা${tipI((plan.phase1.id ? `প্রথম সম্পাদনায় ${plan.phase1.id}-এর শুধু বদলানো অংশ পাঠানো হবে` : "প্রথম সম্পাদনায় লেক্সিমটি তৈরি হবে") + "।" + (plan.phase2.length ? ` এরপর ${toBn(plan.phase2.length)}টি সম্পাদনায় নতুন রূপ বা অর্থের সঙ্গে যুক্ত বিবৃতি যোগ হবে।` : ""))}</h3>
     <div class="row" style="gap:8px;margin-bottom:8px"><button class="btn ghost small" data-act="dlPlan">সম্পাদনা-পরিকল্পনা ডাউনলোড (JSON)</button><button class="btn ghost small" data-act="copyP1">wbeditentity ডেটা কপি</button></div>
     <details open><summary>প্রথম সম্পাদনার ডেটা</summary><pre>${esc(JSON.stringify(plan.phase1.data, null, 2))}</pre></details>
     ${plan.phase2.length ? `<details><summary>পরের সম্পাদনাগুলো</summary><pre>${esc(JSON.stringify(plan.phase2, null, 2))}</pre></details>` : ""}
-  </section>`;
+  </section>` : ""}`;
 }
+// the edit plan (raw wbeditentity data) is for those who ask for it: আমার সেটিংস → সুবিধা
+const showPlan = () => !!window.LX_PREFS?.editplan || (() => { try { return localStorage.getItem("lx_editplan") === "1"; } catch (e) { return false; } })();
 function renderPreview() {
   const d = draft, cat = catBy(d.category), lang = CFG.languages.find(l => l.qid === d.language);
   $("#c-forms").textContent = toBn(d.forms.length); $("#c-senses").textContent = toBn(d.senses.length);
@@ -1403,8 +1457,8 @@ function renderPreview() {
   const st = d.claims.map((c, i) => [c, i]).filter(([c]) => c.prop && present(c.value));
   const val = (v, p) => { const ch = VALUE_CHOICES[p]?.find(([q]) => q === v); return ch ? `${esc(ch[1])} ${wdLink(v, "↗")}` : typeof v === "string" && wdUrl(v) ? wdLink(v, v) : esc(fmtValue(v)); };
   $("#preview").innerHTML = `
-    <p class="pv-lemma" lang="bn">${esc(nfc(d.lemma)) || '<span class="muted">শব্দ</span>'}</p>
-    <p class="pv-meta">${esc(lang ? `${lang.bn} (${lang.en})` : d.language)}, ${cat ? esc(`${cat.bn} (${cat.en})`) : d.category ? esc(d.category) : '<span class="muted">শব্দশ্রেণি বাছা হয়নি</span>'}${d.existingId ? `; ${wdLink(d.existingId)}` : "; নতুন লেক্সিম"}</p>
+    <p class="pv-lemma" lang="bn">${esc(nfc(d.lemma)) || '<span class="muted">শব্দ</span>'} <button class="pvb" data-act="pvHero" data-f="lemma" title="শব্দ বদলান" aria-label="শব্দ বদলান">✎</button></p>
+    <p class="pv-meta">${esc(lang ? `${lang.bn} (${lang.en})` : d.language)}, ${cat ? esc(`${cat.bn} (${cat.en})`) : d.category ? esc(d.category) : '<span class="muted">শব্দশ্রেণি বাছা হয়নি</span>'}${d.existingId ? `; ${wdLink(d.existingId)}` : "; নতুন লেক্সিম"} <button class="pvb" data-act="pvHero" data-f="cat" title="ভাষা বা শব্দশ্রেণি বদলান" aria-label="শব্দশ্রেণি বদলান">✎</button></p>
     ${d.orig?.otherLemmas?.length ? `<p class="hint">অন্যান্য বানান: ${d.orig.otherLemmas.map(l => `${esc(l.value)} (${l.language})`).join(", ")}</p>` : ""}
     ${st.length ? `<h4>বিবৃতি</h4><ul class="pv-list">${st.map(([c, i]) => `<li><span><span class="muted">${esc(plbi(c.prop))}:</span> <span lang="bn">${val(c.value, c.prop)}</span></span>${btns("claim", i, plbi(c.prop))}</li>`).join("")}</ul>` : ""}
     <h4>অর্থ</h4>${d.senses.length ? `<ol class="pv-list">${d.senses.map((s, i) => `<li><span lang="bn">${esc(senseSummary(s))}${s.gloss.bn && s.gloss.en ? `; ${esc(s.gloss.en)}` : ""}</span>${btns("sense", i, "অর্থ " + toBn(i + 1))}</li>`).join("")}</ol>` : '<p class="muted">এখনো নেই।</p>'}
@@ -1439,8 +1493,12 @@ async function findFormHits(q, lang, lc) {
   await Promise.all([
     api(CFG.wd, { action: "wbsearchentities", type: "form", search: q, language: "bn", uselang: "en", limit: 20 })
       .then(j => j.search.forEach(r => { if (nfc(r.label || r.match?.text) === q) hits.set(r.id, r.id.split("-")[0]); })).catch(() => {}),
-    fetch(CFG.sparql + "?format=json&query=" + encodeURIComponent(`SELECT ?f WHERE { ?l dct:language wd:${lang} ; ontolex:lexicalForm ?f . ?f ontolex:representation ?rep . FILTER(STR(?rep) = ${JSON.stringify(q)}) } LIMIT 20`), { headers: { Accept: "application/sparql-results+json" } })
-      .then(r => r.json()).then(j => j.results.bindings.forEach(b => { const id = b.f.value.split("/").pop(); hits.set(id, id.split("-")[0]); })).catch(() => {}),
+    // every form with this exact spelling: from the server's word index (instant); SPARQL only when that is not available
+    (async () => {
+      if (window.LX_NODE) { try { const r = await (await fetch(`/api/forms?q=${encodeURIComponent(q)}&lang=${lang}`)).json(); if (Array.isArray(r.ids)) { r.ids.forEach(id => hits.set(id, id.split("-")[0])); return; } } catch (e) {} }
+      const r = await fetch(CFG.sparql + "?format=json&query=" + encodeURIComponent(`SELECT ?f WHERE { ?l dct:language wd:${lang} ; ontolex:lexicalForm ?f . ?f ontolex:representation ?rep . FILTER(STR(?rep) = ${JSON.stringify(q)}) } LIMIT 20`), { headers: { Accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(5000) });
+      (await r.json()).results.bindings.forEach(b => { const id = b.f.value.split("/").pop(); hits.set(id, id.split("-")[0]); });
+    })().catch(() => {}),
   ]);
   if (!hits.size) return [];
   const g = await api(CFG.wd, { action: "wbgetentities", ids: [...new Set(hits.values())].slice(0, 50).join("|") });
@@ -1506,7 +1564,7 @@ async function lookup(auto = false) {
       ${formHits.map(h => `<div class="hit same"><span class="lem" lang="bn">${esc(h.lemma)}</span><a href="https://www.wikidata.org/wiki/Lexeme:${h.lexeme}" target="_blank" rel="noopener">${h.lexeme}</a><span class="muted">রূপ ${esc(h.form)}${h.feats ? `: ${esc(h.feats)}` : ""}, ${esc(catBy(h.cat)?.bn || h.cat)}</span><span class="acts"><button class="btn small" data-act="editExisting" data-id="${h.lexeme}">${esc(h.lemma)} খুলুন</button></span></div>`).join("")}
       <div><button class="btn ghost small" data-act="allowDup">এটি একই বানানের ভিন্ন শব্দ</button></div>`;
     if (baseHits.length) html += `${baseHits.map((h, i) => `<div class="msg warn">“${esc(q)}” দেখতে ${esc(h.lemma)} + ${esc(h.suffix)} (${esc(h.featText)})-এর মতো, আর <a href="https://www.wikidata.org/wiki/Lexeme:${h.id}" target="_blank" rel="noopener">${h.id} ${esc(h.lemma)}</a> লেক্সিমটি আছে। বিভক্তিযুক্ত রূপ ওই লেক্সিমেই থাকা উচিত। <button class="btn small" data-act="addAsForm" data-i="${i}">“${esc(q)}”-কে ${esc(h.lemma)}-এর রূপ হিসেবে যোগ করুন</button></div>`).join("")}`;
-    if (same.length) html += `<div class="msg warn">${draft.category ? "একই ভাষা ও শ্রেণিতে উইকি উপাত্তে আগে থেকেই আছে।" : "এই ভাষায় একই বানানের লেক্সিম আছে (শব্দশ্রেণি এখনো বাছা হয়নি, তাই সব শ্রেণি দেখানো হলো)।"}</div>${same.map(e => card(e, "same")).join("")}`;
+    if (same.length) html += same.map(e => card(e, "same")).join(""); // the cards say enough; no warning line above them
     if (other.length) html += other.map(e => card(e, "")).join("");
     if (!exact.length && !formHits.length) html += `<div class="msg ok">“${esc(q)}” নামে কোনো লেক্সিম এখনো নেই।${all.length ? ` কাছাকাছি: ${all.slice(0, 6).map(e => `<a href="https://www.wikidata.org/wiki/Lexeme:${e.id}" target="_blank" rel="noopener">${esc(firstVal(e.lemmas))}</a>`).join(", ")}।` : ""} নিচের ধাপগুলো পূরণ করে তৈরি করুন।</div>`;
     // “New lexeme anyway” sits at the top, next to the summary, where it is seen first.
@@ -1704,6 +1762,7 @@ const ACTS = {
   takeCat: ds => { draft.category = ds.cat; renderHero(); rerender("forms,senses,lexeme"); lookup(false); },
   toggleSense: ds => { const s = draft.senses[+ds.i]; s._collapsed = !s._collapsed; renderSenses(); },
   collapseAll: ds => { draft.senses.forEach(s => (s._collapsed = ds.v === "1")); renderSenses(); },
+  pvHero: ds => { const el = document.getElementById(ds.f); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus(); } },
   goto: ds => {
     const i = +ds.i;
     if (ds.kind === "claim") { const c = draft.claims[i]; selectTab("lexeme"); flash(document.getElementById(SECTION_OF[c?.prop] || "sec-other")); }

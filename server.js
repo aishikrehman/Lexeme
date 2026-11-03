@@ -21,7 +21,7 @@ const PORT = +process.env.PORT || +process.argv[2] || +(OAUTH1.publicUrl && new 
 const PUB = path.join(__dirname, "public");
 const LIB = path.join(__dirname, "lib");
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml", ".wav": "audio/wav", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".ttf": "font/ttf", ".woff2": "font/woff2" };
+  ".svg": "image/svg+xml", ".wav": "audio/wav", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".ttf": "font/ttf", ".woff2": "font/woff2", ".woff": "font/woff" };
 
 // Pages have clean URLs only (no .html): /, /search, /browse, /wizard, /word/L123, /etymology/L123, /collection/idiom.
 const CLEAN = [
@@ -49,18 +49,30 @@ function cleanRedirect(p, search) {
   const rest = q.toString();
   return to + (rest ? "?" + rest : "");
 }
+// The admin's names (site, studio, wizard, bulk, lexinary) on every page the server sends: titles, search-engine
+// tags, headings — wherever the default name stands.
+function rename(h) {
+  const s = STORE.site(), D = STORE.SITE_DEFAULTS, esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  if (s.siteName !== D.siteName) h = h.split("লেক্সিম<b>.</b>বাংলা").join(esc(s.siteName));
+  for (const k of ["siteName", "studioName", "wizardName", "lexinaryName", "bulkName"]) if (s[k] && s[k] !== D[k]) h = h.split(D[k]).join(esc(s[k]));
+  return h;
+}
 // Names, notice and footer text from the admin's site settings (safe to put inside a <script>).
 // the dictionary source a logged-in user chose (both / wd / wikt), so every page starts with it
+// the few per-user switches pages read at once (logged in only)
+const prefsOf = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req), d = (u && STORE.getPrefs(u).data) || {}; return JSON.stringify({ editplan: !!d.editplan, wikt: d.wikt !== false }); };
+const wiktOff = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req); return !!u && STORE.getPrefs(u).data?.wikt === false; };
 const sourceOf = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req); return (u && STORE.getPrefs(u).data?.source) || ""; };
 const siteJson = () => { const s = STORE.site(); delete s.admins; return JSON.stringify(s).replace(/</g, "\\u003c"); };
 // Tell every page it is behind this server (clean links, wizard proxy) and who is logged in.
-const nodeFlag = req => h => h.replace("<head>", '<head><base href="/">').replace("</head>", `<script>window.LX_NODE = true; window.LX_OAUTH1 = ${OAUTH1.enabled}; window.LX_PASTEBACK = ${OAUTH1.pasteBack}; window.LX_USER = ${JSON.stringify(OAUTH1.loggedIn(req) ? OAUTH1.userOf(req) || "অ্যাকাউন্ট" : "").replace(/</g, "\\u003c")}; window.LX_CAN_EDIT = ${OAUTH1.canEdit(req)}; window.LX_GRANTS = ${JSON.stringify(OAUTH1.grantsOf(req)).replace(/</g, "\\u003c")}; window.LX_OAUTH_CLIENT = ${JSON.stringify(process.env.OAUTH_CLIENT_ID || CFG.oauthClientId || "")}; window.LX_SITE = ${siteJson()}; window.LX_ADMIN = ${PANEL.isAdmin(OAUTH1.loggedIn(req) && OAUTH1.userOf(req))}; window.LX_SOURCE = ${JSON.stringify(sourceOf(req))};</script></head>`).replace("<!--NODE-->", "<script>window.LX_PROXY = true;</script>")
-  .replace(/<\/body>/, m => (/class="sd-body"|<body[^>]*class="[^"]*\bwz\b|id="single"/.test(h) ? "" : FOOT.footer(STORE.site())) + m); // the footer, on every page but the work tools (studio, lexeme wizard, bulk)
+const nodeFlag = req => h => h.replace("<head>", '<head><base href="/"><link rel="preload" href="/fonts/NotoSerifBengali-Regular.woff2" as="font" type="font/woff2" crossorigin>').replace("</head>", `<script>window.LX_NODE = true; window.LX_OAUTH1 = ${OAUTH1.enabled}; window.LX_PASTEBACK = ${OAUTH1.pasteBack}; window.LX_USER = ${JSON.stringify(OAUTH1.loggedIn(req) ? OAUTH1.userOf(req) || "অ্যাকাউন্ট" : "").replace(/</g, "\\u003c")}; window.LX_CAN_EDIT = ${OAUTH1.canEdit(req)}; window.LX_GRANTS = ${JSON.stringify(OAUTH1.grantsOf(req)).replace(/</g, "\\u003c")}; window.LX_OAUTH_CLIENT = ${JSON.stringify(process.env.OAUTH_CLIENT_ID || CFG.oauthClientId || "")}; window.LX_SITE = ${siteJson()}; window.LX_ADMIN = ${PANEL.isAdmin(OAUTH1.loggedIn(req) && OAUTH1.userOf(req))}; window.LX_SOURCE = ${JSON.stringify(sourceOf(req))}; window.LX_PREFS = ${prefsOf(req)};</script></head>`).replace("<!--NODE-->", "<script>window.LX_PROXY = true;</script>")
+  .replace(/<\/body>/, m => (/class="sd-body"|<body[^>]*class="[^"]*\bwz\b|id="single"/.test(h) ? "" : FOOT.footer(STORE.site(), { wikt: !wiktOff(req) })) + m); // the footer, on every page but the work tools (studio, lexeme wizard, bulk)
 
 // JSON API.
 const API = {
   "/api/config": () => R.config(),
   "/api/search": q => R.search(q),
+  "/api/forms": q => R.formIds(q), // the wizard's "is this already a form?" check, instant from the index
   "/api/home": q => R.home(q),
   "/api/browse": q => R.browse(q),
   "/api/random": q => R.random(q.lang),
@@ -105,7 +117,7 @@ function sendFile(res, file, transform, req) {
     fs.readFile(file, (err2, buf) => {
       if (err2) return send(res, 404, "Not found", "text/plain; charset=utf-8");
       const ext = path.extname(file);
-      const versioned = req && /[?&]v=/.test(req.url || "");
+      const versioned = (req && /[?&]v=/.test(req.url || "")) || /\.(woff2?|ttf)$/.test(file); // fonts never change in place: cache them a year
       send(res, 200, transform ? transform(buf.toString("utf8")) : buf, MIME[ext] || "application/octet-stream", transform ? { "Cache-Control": "no-store" } : { "Cache-Control": versioned ? "public, max-age=31536000, immutable" : "no-cache", "Last-Modified": lastMod });
     });
   });
@@ -224,14 +236,14 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, JSON.stringify(out), undefined, { "Cache-Control": p === "/api/random" || p.startsWith("/api/wikt/") ? "no-store" : "public, max-age=60" });
     }
     const user = OAUTH1.loggedIn(req) && OAUTH1.userOf(req);
-    if (await PANEL.handle(req, res, url, user, readBody, h => stamp(nodeFlag(req)(h)))) return;
+    if (await PANEL.handle(req, res, url, user, readBody, h => stamp(rename(nodeFlag(req)(h))))) return;
     const moved = cleanRedirect(p, url.search);
     if (moved) { res.writeHead(301, { Location: moved }); return res.end(); }
     // Every page learns it runs behind this server (clean links; the wizard routes its Wikidata calls through /proxy).
     for (const [rx, file] of CLEAN) { const m = p.match(rx); if (m) {
       const name = typeof file === "function" ? file(m) : file;
       const ns = await SSR.noscript(name, m, url, STORE.site()); // the page's content for browsers without JavaScript
-      return sendFile(res, path.join(PUB, name), h => stamp(SEO.apply(nodeFlag(req)(h), req, name, m)).replace(/<body[^>]*>/, b => b + ns)); } }
+      return sendFile(res, path.join(PUB, name), h => stamp(rename(SEO.apply(nodeFlag(req)(h), req, name, m))).replace(/<body[^>]*>/, b => b + ns)); } }
     // Only the reader engine files are shared with browsers (not oauth1.js and other server code).
     if (/^\/lib\/(config|wikidata|lexindex|reader|wiktparse)\.js$/.test(p)) return sendFile(res, path.join(LIB, p.slice(5)), null, req);
     if (p.startsWith("/lib/")) return send(res, 404, "Not found", "text/plain; charset=utf-8");

@@ -1235,7 +1235,7 @@ function wikitext(c) {
 {{Information
 |description={{bn|1=${kind === "word" ? `“${c.word}” শব্দের উচ্চারণ` : `${K[0]}: “${c.word}”`} — ${lang}${s.dialect ? ` (${s.dialect})` : ""}।${Object.entries(c.info || {}).map(([k, v]) => `<br>${INFO_BN[k] || k}: ${String(v).replace(/[{}|]/g, "")}`).join("")}<br>বক্তা: ${s.name}। ${info}।${c.project ? `<br>প্রজেক্ট: ${c.project}` : ""}${c.text ? `<br><poem>${c.text.replace(/[{}|]/g, "")}</poem>` : ""}}}{{en|1=${kind === "word" ? "Pronunciation of" : `Recording (${K[1]}):`} “${c.word}”${c.info?.en ? ` (“${c.info.en.replace(/[{}|]/g, "")}”)` : ""} in ${langEn}${dist ? `, speaker from ${dist[1]} District, Bangladesh` : ""}. Speaker: ${s.name}.}}
 |date=${c.created.slice(0, 10)}
-|source={{own}} — লিব্রে স্টুডিও (lexeme.bnwp.org/studio)
+|source={{own}} — ${window.LX_SITE?.studioName || "লিব্রে স্টুডিও"} (${location.host}/studio)
 |author=[[User:${window.LX_USER}|${window.LX_USER}]] (বক্তা: ${s.name})
 }}${c.lexeme ? `\nWikidata: [[d:Lexeme:${c.lexeme}|${c.lexeme}]]` : ""}
 
@@ -1248,7 +1248,7 @@ async function linkLexeme(c, file, wdTok) {
   const j = await api("/proxy/wd", { action: "wbgetentities", ids: c.lexeme }); const e = j.entities[c.lexeme]; if (!e || e.missing !== undefined) return "";
   const form = (e.forms || []).find(f => Object.values(f.representations || {}).some(r => r.value === c.word)), target = form ? form.id : c.lexeme;
   if ((((form ? form.claims : e.claims) || {}).P443 || []).some(s => s.mainsnak?.datavalue?.value === file)) return target;
-  await api("/proxy/wd", { action: "wbcreateclaim", entity: target, property: "P443", snaktype: "value", value: JSON.stringify(file), token: wdTok, summary: "লিব্রে স্টুডিও: উচ্চারণ যোগ" }, true);
+  await api("/proxy/wd", { action: "wbcreateclaim", entity: target, property: "P443", snaktype: "value", value: JSON.stringify(file), token: wdTok, summary: `${window.LX_SITE?.studioName || "লিব্রে স্টুডিও"}: উচ্চারণ যোগ` }, true);
   return target;
 }
 // ids: upload only these (the simple mode's ticked list); otherwise everything not yet uploaded.
@@ -1257,7 +1257,7 @@ async function uploadAll(ids) {
   const say = t => { $$(".q-msg").forEach(m => { m.textContent = t; }); };
   const bad = Q.find(c => c.status !== "done" && (!ids || ids.includes(c.id)) && (!c.speaker?.name || !c.speaker?.consent || !c.speaker?.district));
   if (bad) { say(`“${bad.word || "নামহীন"}”-এর বক্তার তথ্য অসম্পূর্ণ — বক্তা বেছে অংশটি আবার পাঠান।`); $("#sp-form").hidden = false; return; }
-  if (!window.LX_NODE) { say("আপলোড শুধু সাইটের সার্ভার থেকে চলে (lexeme.bnwp.org)।"); return; }
+  if (!window.LX_NODE) { say(`আপলোড শুধু সাইটের সার্ভার থেকে চলে (${location.host})।`); return; }
   if (!window.LX_USER) { say("আপলোডের আগে লগ ইন করুন — রেকর্ডগুলো জমা থাকবে।"); window.LXAuth?.login(); return; }
   if (!navigator.onLine) { say("ইন্টারনেট নেই — সংযোগ ফিরলে আবার চাপুন।"); return; }
   $$(".q-up").forEach(b => { b.disabled = true; }); let cTok, wTok;
@@ -1268,7 +1268,7 @@ async function uploadAll(ids) {
     try {
       if (!c.file) {
         const name = fileName(c), fd = new FormData();
-        Object.entries({ action: "upload", format: "json", filename: name, text: wikitext(c), comment: `লিব্রে স্টুডিও: “${c.word}”`, token: cTok }).forEach(([k, v]) => fd.append(k, v));
+        Object.entries({ action: "upload", format: "json", filename: name, text: wikitext(c), comment: `${window.LX_SITE?.studioName || "লিব্রে স্টুডিও"}: “${c.word}”`, token: cTok }).forEach(([k, v]) => fd.append(k, v));
         fd.append("file", await getBlob(c), name);
         const j = await (await fetch("/proxy/commons", { method: "POST", body: fd })).json();
         if (j.error) throw new Error(j.error.info || j.error.code);

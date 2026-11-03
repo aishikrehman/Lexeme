@@ -62,7 +62,7 @@ function mountSearch(root, out, { page = false } = {}) {
     q$(".sp-x").hidden = !one.value;
     const params = { ...v, field: fieldStr() };
     const label = filled.map(k => (k === "q" ? `“${v.q}”` : `${HOW_BN[k]} “${v[k]}”`)).join(" ও ");
-    if (page) { history.replaceState(null, "", cleanUrl("search.html?" + qs(params))); document.title = (label ? `${label} · ` : "") + "খুঁজুন · লেক্সিম.বাংলা"; }
+    if (page) { history.replaceState(null, "", cleanUrl("search.html?" + qs(params))); document.title = (label ? `${label} · ` : "") + `খুঁজুন · ${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}`; }
     const hint = q$(".sp-hint");
     if (!filled.length) { hint.textContent = ""; out.innerHTML = ""; if (page) setExport("", []); return; }
     const my = ++seq, limit = page ? 200 : 12; out.innerHTML = skeleton(page ? 5 : 3);
@@ -120,6 +120,7 @@ function mountSearch(root, out, { page = false } = {}) {
   q$(".sp-field").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
     const f = b.dataset.f; if (fields.has(f) && fields.size > 1) fields.delete(f); else fields.add(f); run(); }); // one always stays on
   if (page) mountExport(q$(".sp-bar")); // the results as a file
+  if (!WIKT_ON) { q$(".sp-src").hidden = true; q$(".sp-src").previousElementSibling.hidden = true; } // Wiktionary off: no source choice (“কোথায় খুঁজবে” label too)
   setMode(mode); drawFields();
   configReady.then(run);
   return { focus: () => (mode === "parts" ? q$('[data-k="starts"]') : one).focus() };

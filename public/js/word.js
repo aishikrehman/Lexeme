@@ -160,7 +160,7 @@ async function render(id, { fresh = false, keepTabs = false } = {}) {
   const e = ENT = d.entity; L = d.labels; CUR = id; NB = {};
   e.forms = e.forms || []; e.senses = e.senses || []; e.claims = e.claims || {};
   const lemma = Object.values(e.lemmas).map(l => l.value).join(" / ");
-  document.title = `${lemma} · লেক্সিম.বাংলা`;
+  document.title = `${lemma} · ${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}`;
   const parts = [
     ["senses", `অর্থ <span class="muted">(${toBn(e.senses.length)})</span>`, senses(e)],
     ["usage", "প্রয়োগের উদাহরণ", usageUnattached(e)],

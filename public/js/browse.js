@@ -83,6 +83,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowLeft" && st.page > 1) location.href = href(st.page - 1);
 });
 for (const k of ["cat", "size", "view"]) $("#" + k).addEventListener("change", e => { location.href = hrefWith({ [k]: e.target.value }); });
+if (!WIKT_ON) $("#src").closest("label").hidden = true; // Wiktionary off: only Wikidata
 $("#src").addEventListener("change", e => { setSource(e.target.value); location.href = hrefWith({}); }); // the same choice as on search and home
 $("#lang").addEventListener("change", e => { setLang(e.target.value); location.href = hrefWith({}); });
 

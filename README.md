@@ -62,6 +62,8 @@ go through `/proxy/*`, where the server signs each call; plain reads are sent an
 Logged-in users' speakers, settings, word lists and upload history (details only — audio never leaves the
 browser) are kept in one SQLite file, `lexeme.db`, via Node's built-in `node:sqlite`
 (Node 22.13 or newer; no packages).
-It lives in a `lexeme-data` folder next to the code folder (or `STORE_DIR`), with the login sessions and a daily backup
-(`backups/`, last 14 kept), so code updates never touch it. Hosting on Namecheap: see
-[docs/NAMECHEAP.md](docs/NAMECHEAP.md).
+It lives in a `lexeme-data` folder next to the code folder — on Toolforge in `$TOOL_DATA_DIR/lexeme-data` (start the
+webservice with `--mount=all`), in SQLite's NFS-safe journal mode — or in `STORE_DIR`, together with the login sessions,
+the word-index cache and a daily backup
+(`backups/`, last 14 kept), so code updates never touch it. Hosted at lexeme.toolforge.org: updating and data — see
+[docs/TOOLFORGE.md](docs/TOOLFORGE.md).

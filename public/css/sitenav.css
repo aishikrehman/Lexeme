@@ -4,7 +4,7 @@
 .sitenav .sn-in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;box-sizing:border-box}
 .sitenav .logo{display:inline-flex;align-items:center;gap:9px;height:36px;font:700 19px/1 "Noto Serif Bengali",serif;color:var(--ink);text-decoration:none;margin-right:12px}
 .sitenav .logo b{color:var(--accent)}
-.sitenav .logo-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--primary);color:var(--on-primary);font:700 20px/1 "Noto Serif Bengali",serif;padding-top:2px;box-sizing:border-box}
+
 .sitenav .nl{display:inline-flex;align-items:center;height:34px;box-sizing:border-box;color:var(--muted);text-decoration:none;padding:0 12px;border-radius:8px;white-space:nowrap;font-size:16px;line-height:1;position:relative;border:0;background:none;cursor:pointer;font-family:inherit}
 .sitenav .nl:hover{background:var(--chip);color:var(--ink)}
 .sitenav a.nl[aria-current="page"],.sn-drop.on>.nl{color:var(--primary);font-weight:600}
@@ -74,7 +74,7 @@
   .sn-dhead{display:block;grid-column:1/-1;font-size:13px;color:var(--muted);padding:2px 12px}
   .sn-dmenu small{display:none}
   .sn-dmenu a{padding:6px 12px}
-  .sitenav .logo-mark{width:30px;height:30px;font-size:18px}
+
   .lx-menu,.lx-note{right:12px;left:12px;max-width:none}
 }
 .lx-note{position:absolute;right:20px;top:calc(100% + 6px);max-width:360px;background:var(--surface);border:1px solid var(--warn);color:var(--ink);border-radius:10px;padding:8px 12px;font:14px/1.5 "Noto Serif Bengali",serif;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:60}

@@ -1,9 +1,8 @@
 "use strict";
 // /bulk: import from bn.wiktionary — Bengali entries that have no Wikidata lexeme yet. Chosen words become
-// sheet rows (word, word class, language, a link to the bn.wiktionary page). Definitions are NOT copied:
-// bn.wiktionary is CC BY-SA, Wikidata is CC0 — they are shown here for reference and written by the user.
+// sheet rows (word, word class, language, a link to the bn.wiktionary page).
 (function () {
-  if (!document.body.classList.contains("is-bulk") || !window.BulkSheet) return;
+  if (!document.body.classList.contains("is-bulk") || !window.BulkSheet || window.LX_PREFS?.wikt === false) return; // (Wiktionary off in settings)
   const menu = document.querySelector('.bs-menu[data-menu="file"]'); if (!menu) return;
   const item = document.createElement("button");
   item.className = "bs-mi"; item.type = "button";
@@ -18,8 +17,7 @@
       <label><input type="checkbox" id="wk-all"> এই পাতার সব</label>
       <button type="button" class="btn small" id="wk-add" disabled>নির্বাচিতগুলো তালিকায় যোগ করুন</button><span class="muted" id="wk-msg"></span></div>
     <div class="wk-list" id="wk-list"></div>
-    <div class="wk-foot"><button type="button" class="btn ghost small" id="wk-more" hidden>আরও দেখান</button>
-      <span class="wk-lic">উইকিঅভিধানের সংজ্ঞা CC BY-SA, উইকি উপাত্ত CC0 — তাই সংজ্ঞা কপি হয় না; শুধু শব্দ, শব্দশ্রেণি ও পাতার লিংক আসে। সংজ্ঞা নিজের ভাষায় লিখুন।</span></div>`;
+    <div class="wk-foot"><button type="button" class="btn ghost small" id="wk-more" hidden>আরও দেখান</button></div>`;
   document.getElementById("bulk-grid-wrap").before(panel);
 
   let offset = 0, q = "", timer, loading = false;
@@ -62,7 +60,7 @@
     box.hidden = false; box.textContent = "লোড হচ্ছে…";
     try { const en = await getJSONsafe(`/api/wikt/entry?title=${encodeURIComponent(b.dataset.t)}`);
       const pos = en.bn?.pos || [];
-      box.innerHTML = pos.length ? pos.map(p => `<div><span class="chip">${esc(p.label || p.key)}</span> ${esc(p.defs.slice(0, 3).join(" · "))}</div>`).join("") + '<div class="wk-lic">শুধু দেখার জন্য (CC BY-SA)</div>' : '<span class="muted">বাংলা অংশ পড়া যায়নি।</span>';
+      box.innerHTML = pos.length ? pos.map(p => `<div><span class="chip">${esc(p.label || p.key)}</span> ${esc(p.defs.slice(0, 3).join(" · "))}</div>`).join("") : '<span class="muted">বাংলা অংশ পড়া যায়নি।</span>';
     } catch (err) { box.textContent = err.message; }
   });
   // Add the chosen words: one row per word class found on the page (or one row without a class).

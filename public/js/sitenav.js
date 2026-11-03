@@ -46,7 +46,7 @@ function cleanUrl(href) {
     ["তালিকা", [["browse.html", "সব শব্দ", "browse", "বর্ণানুক্রমে, পাতায় পাতায়"], ["collection.html?cat=idiom", "বাগধারা", "collection-idiom", "অর্থসহ সংকলন"], ["collection.html?cat=proverb", "প্রবাদ-প্রবচন", "collection-proverb", "লোকমুখের কথা"],
       ...[["noun", "বিশেষ্য"], ["proper_noun", "নামবাচক বিশেষ্য"], ["pronoun", "সর্বনাম"], ["verb", "ক্রিয়া"], ["adjective", "বিশেষণ"], ["adverb", "ক্রিয়াবিশেষণ"], ["postposition", "অনুসর্গ"], ["conjunction", "সংযোজক অব্যয়"], ["interjection", "আবেগসূচক অব্যয়"], ["numeral", "সংখ্যাবাচক শব্দ"], ["phrase", "বাক্যাংশ"], ["prefix", "উপসর্গ"]]
         .map(([k, t]) => [`browse.html?cat=${k}`, t, `browse-${k}`])], "grid"],
-    ["লেক্সিম", [["wizard.html", S.wizardName, "wizard", "একটি শব্দ যোগ বা সম্পাদনা"], ["wizard.html?mode=bulk", S.bulkName, "bulk", "স্প্রেডশিটে অনেক শব্দ"], ["lexinary.html", S.lexinaryName, "lexinary", "লেক্সিম থেকে উইকিঅভিধানের ভুক্তি"]]],
+    ["লেক্সিম", [["wizard.html", S.wizardName, "wizard", "একটি শব্দ যোগ বা সম্পাদনা"], ["wizard.html?mode=bulk", S.bulkName, "bulk", "স্প্রেডশিটে অনেক শব্দ"], ...(window.LX_PREFS?.wikt === false ? [] : [["lexinary.html", S.lexinaryName, "lexinary", "লেক্সিম থেকে উইকিঅভিধানের ভুক্তি"]])]],
     [S.studioName, "sound.html", "sound"],
   ];
   const cur = k => (k === pageKey ? ' aria-current="page"' : "");

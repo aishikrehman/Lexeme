@@ -5,26 +5,26 @@
 .bs-card h3{display:flex;align-items:center;margin:0;font-size:17px}
 
 /* header row of the sheet card */
-.bs-head{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:10px}
-.bs-hint{font-size:13.5px}
-.bs-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+
+
 
 /* single toolbar */
-.bs-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px;background:var(--sunken);border:1px solid var(--line);border-radius:10px 10px 0 0;border-bottom:0}
-.bs-tools .btn.small{height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:4px;font-size:14px}
-.bs-tools .btn .ic{width:14px;height:14px}
-.bs-search{width:220px!important;flex:0 1 220px;height:32px;min-height:0;padding:0 10px!important;font-size:14px}
+
+
+
+
 #bs-filter{width:auto!important;height:32px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 8px;font:inherit;font-size:14px}
-.bs-gap{flex:1}
-.bs-undo{display:inline-flex}
-.bs-undo .btn{border-radius:0;width:34px;justify-content:center;padding:0!important}
-.bs-undo .btn:first-child{border-radius:8px 0 0 8px}
-.bs-undo .btn:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+
+
+
+
+
 
 /* drop-down menus */
 .bs-dd{position:relative}
 .bs-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.16);padding:6px;min-width:240px;max-height:360px;overflow:auto}
-.bs-right .bs-menu{left:auto;right:0}
+
 .bs-mi{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px 10px;border-radius:7px;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer;text-align:left;white-space:nowrap}
 .bs-mi:hover{background:var(--chip)}
 .bs-mi kbd{margin-left:auto;font:11px system-ui,sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px}
@@ -44,7 +44,7 @@
 
 /* status line under the sheet */
 .bs-status{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;padding:6px 4px 0}
-.bs-keys{margin-left:auto}
+
 
 /* validate + save card */
 .bs-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;align-items:start}
@@ -81,7 +81,7 @@ table.sheet td.cl.sel{background:color-mix(in srgb,var(--primary) 13%,var(--surf
 table.sheet td.cl.act{outline:2px solid var(--primary);outline-offset:-2px}
 table.sheet td.cl.is-err{box-shadow:inset 3px 0 0 var(--err);background:var(--err-soft)!important}
 table.sheet td.cl.is-warn{box-shadow:inset 3px 0 0 var(--warn);background:var(--warn-soft)!important}
-table.sheet tr.st-saved td.cl{color:var(--ok)}
+
 table.sheet td.editing{padding:0;overflow:visible;position:relative}
 table.sheet .ed{position:relative;z-index:6;display:block;width:100%;min-height:32px;margin:0;border:2px solid var(--primary);border-radius:0;padding:4px 8px;font:inherit;background:var(--surface);color:var(--ink);resize:none;box-sizing:border-box;box-shadow:0 6px 18px rgba(0,0,0,.12);white-space:pre-wrap}
 table.sheet select.ed{padding:3px 4px}
@@ -92,19 +92,19 @@ table.sheet select.ed{padding:3px 4px}
 
 /* phones */
 @media (max-width:760px){
-  .bs-right{margin-left:0;width:100%;justify-content:space-between}
-  .bs-hint{display:none}
-  .bs-search{flex:1 1 100%;width:100%!important}
-  .bs-gap{display:none}
+
+
+
+
   .bs-actions{grid-template-columns:1fr}
-  .bs-keys{display:none}
+
   .bs-menu{min-width:220px}
-  .bs-tools .bs-dd:last-of-type .bs-menu{left:auto;right:0}
+
 }
 
 /* ---------- VisualEditor-style toolbar ---------- */
 .bs-title{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 10px!important}
-.bs-title .bs-hint{font-weight:400;font-size:13px}
+
 .ve-bar{display:flex;align-items:center;flex-wrap:wrap;gap:0;min-height:42px;padding:3px 4px;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;box-shadow:0 1px 0 var(--line)}
 .ve-grp{display:inline-flex;align-items:center;gap:1px;padding:0 4px;position:relative}
 .ve-grp+.ve-grp{border-left:1px solid var(--line)}
@@ -146,7 +146,7 @@ table.sheet th.rn .rn-add:hover{background:var(--primary);color:var(--on-primary
   .ve-search{flex:1 1 100%;order:10;margin:4px 2px 2px}
   .ve-search input{width:100%}
   .ve-select{order:11;flex:1;margin:0 2px 4px}
-  .bs-title .bs-hint{display:none}
+
 }
 /* import from bn.wiktionary (bulk-wikt.js) */
 .wk-panel{border:1px solid var(--line);border-left:4px solid var(--primary);border-radius:10px;background:var(--surface);margin:0 0 10px;padding:10px 12px}
