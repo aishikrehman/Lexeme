@@ -109,11 +109,11 @@
 @media (max-width:760px){.sitenav .logo-img{height:28px}}
 
 /* site language: English ⇄ বাংলা */
-.sitenav .lang-btn{display:inline-flex;align-items:center;height:34px;padding:0 12px;margin:0 6px 0 0;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;cursor:pointer;font:600 14px/1 "Google Sans","Noto Sans Bengali","Noto Serif Bengali",sans-serif;white-space:nowrap;flex:none}
-.sitenav .lang-btn:hover{border-color:var(--primary);color:var(--primary)}
-@media (max-width:760px){.sitenav .lang-btn{order:4;padding:0 9px;margin:0}}
 /* lemma language (whose words to read and edit) */
-.sitenav .dict-pick{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 4px 0 10px;margin:0 6px 0 0;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;flex:none}
-.sitenav .dict-pick .ic{width:16px;height:16px;color:var(--muted)}
-.sitenav .dict-pick select{border:0;background:transparent;color:inherit;font:600 14px/1 "Google Sans","Noto Serif Bengali",sans-serif;cursor:pointer;padding:0 4px;height:30px;outline-offset:2px}
-@media (max-width:760px){.sitenav .dict-pick{order:4;margin:0;padding-left:8px}.sitenav .dict-pick .ic{display:none}}
+.sitenav .lx-pick{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 4px 0 10px;margin:0 6px 0 0;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;flex:none}
+.sitenav .lx-pick .ic{width:16px;height:16px;color:var(--muted)}
+.sitenav .lx-pick .cap{font:500 12px/1 "Google Sans","Noto Serif Bengali",sans-serif;color:var(--muted)}
+.sitenav .lx-pick:hover{border-color:var(--primary)}
+@media (max-width:1440px){.sitenav .lx-pick .cap{display:none}.sitenav .lx-pick{margin-right:4px}}
+.sitenav .lx-pick select{border:0;background:transparent;color:inherit;font:600 14px/1 "Google Sans","Noto Serif Bengali",sans-serif;cursor:pointer;padding:0 4px;height:30px;outline-offset:2px}
+@media (max-width:760px){.sitenav .lx-pick{order:4;margin:0;padding-left:8px}.sitenav .lx-pick .ic,.sitenav .lx-pick .cap{display:none}}

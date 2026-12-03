@@ -122,13 +122,18 @@ const LXLang = {
   // Two language controls: the lemma language (whose words to read and edit) and the site language (English ⇄ বাংলা).
   if (window.LX_NODE) {
     const packs = Object.values(window.LX?.langs || {}), cur = packs.find(l => l.qid === getDictQ());
-    const dp = document.createElement("label"); dp.className = "dict-pick"; dp.title = "লেমার ভাষা — কোন ভাষার শব্দ পড়বেন ও সম্পাদনা করবেন";
-    dp.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/></svg><select aria-label="লেমার ভাষা" translate="no">${packs.map(l => `<option value="${l.qid}"${l === cur ? " selected" : ""}>${l.native}</option>`).join("")}</select>`;
-    dp.querySelector("select").addEventListener("change", e => LXLang.setDict(e.target.value, true));
-    const next = window.LX_UI === "bn" ? ["en", "English"] : ["bn", "বাংলা"];
-    const lb = document.createElement("button"); lb.type = "button"; lb.className = "lang-btn"; lb.setAttribute("translate", "no");
-    lb.textContent = next[1]; lb.lang = next[0]; lb.title = next[0] === "bn" ? "সাইট বাংলায় দেখুন" : "Site in English";
-    lb.addEventListener("click", () => LXLang.setUi(next[0]));
+    // each shows its CURRENT choice, with its own icon and a short caption, so the two are not confused
+    const pick = (cls, icon, cap, title, opts, onChange) => {
+      const el = document.createElement("label"); el.className = "lx-pick " + cls; el.title = title;
+      el.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span class="cap">${cap}</span><select aria-label="${title}" translate="no">${opts.map(([v, t, on]) => `<option value="${v}"${on ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+      el.querySelector("select").addEventListener("change", e => onChange(e.target.value));
+      return el;
+    };
+    const dp = pick("dict-pick", "<path d=\"M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13\"/>", "শব্দ", "লেমার ভাষা — কোন ভাষার শব্দ পড়বেন ও সম্পাদনা করবেন",
+      packs.map(l => [l.qid, l.native, l === cur]), q => LXLang.setDict(q, true));
+    const ui = window.LX_UI || "bn";
+    const lb = pick("ui-pick", "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>", "সাইট", "সাইটের ভাষা — মেনু, বোতাম আর লেখা কোন ভাষায় দেখাবে",
+      packs.map(l => [l.code, l.native, l.code === ui]), code => LXLang.setUi(code));
     nav.querySelector(".sn-in").insertBefore(dp, tb); nav.querySelector(".sn-in").insertBefore(lb, tb);
   }
   tb.addEventListener("click", () => { const i = THEMES.findIndex(x => x[0] === (tb.dataset.t || "auto")); applyTheme(THEMES[(i + 1) % 3][0]); });
