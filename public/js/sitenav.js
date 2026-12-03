@@ -136,6 +136,16 @@ const LXLang = {
       packs.map(l => [l.code, l.native, l.code === ui]), code => LXLang.setUi(code));
     nav.querySelector(".sn-in").insertBefore(dp, tb); nav.querySelector(".sn-in").insertBefore(lb, tb);
   }
+  // keep the desktop header on one row: if it wraps, hide captions, then link icons, then button words
+  const row = nav.querySelector(".sn-in");
+  const fit = () => {
+    nav.classList.remove("fit1", "fit2", "fit3", "fit4", "fit5");
+    if (window.innerWidth <= 860) return; // the mobile header (sitenav.css)
+    const wraps = () => { const k = [...row.children].filter(c => c.offsetWidth); return k.length > 1 && k[k.length - 1].offsetTop > k[0].offsetTop + 8; };
+    for (let i = 1; i <= 5 && wraps(); i++) nav.classList.add("fit" + i);
+  };
+  let fitT; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(fit, 80); });
+  fit(); document.fonts?.ready.then(fit); setTimeout(fit, 1500); window.LX_fitNav = fit; // auth.js may widen the login button later
   tb.addEventListener("click", () => { const i = THEMES.findIndex(x => x[0] === (tb.dataset.t || "auto")); applyTheme(THEMES[(i + 1) % 3][0]); });
   applyTheme((() => { try { return localStorage.getItem("theme") || "auto"; } catch (e) { return "auto"; } })());
   // The login button is handled by auth.js on every page (straight to Wikimedia).
