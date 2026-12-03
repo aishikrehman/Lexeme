@@ -16,8 +16,8 @@
     animacy: () => [["", "—"], ["animate", "প্রাণীবাচক · animate"], ["inanimate", "অপ্রাণীবাচক · inanimate"]],
     generate_forms: () => [["", "—"], ["yes", "হ্যাঁ · yes"], ["no", "না · no"]],
     derivation_mode: () => [["", "—"], ...Object.entries(CFG.derivationModes).map(([k, v]) => [k, v.label])],
-    lang_code: () => CFG.languages.filter(l => l.code).map(l => [l.code, `${l.bn} · ${l.code}`]),
-    language: () => CFG.languages.filter(l => l.qid).map(l => [l.qid, `${l.bn} · ${l.qid}`]),
+    lang_code: () => CFG.languages.filter(l => l.code).map(l => [l.code, `${l.native || l.bn} · ${l.code}`]),
+    language: () => CFG.languages.filter(l => l.qid).map(l => [l.qid, `${l.native || l.bn} · ${l.qid}`]),
   };
   const PATTERN = { existing_id: [/^L\d+$/, "L দিয়ে শুরু লেক্সিম আইডি, যেমন L1472"], derived_from: [/^L\d+(-[SF]\d+)?$/, "লেক্সিম আইডি, যেমন L1472"],
     item: [/^Q\d+$/, "আইটেম আইডি, যেমন Q144"], components: [/^L\d+(\s*[;|]\s*L\d+)*$/, "লেক্সিম আইডি, ; দিয়ে আলাদা: L1;L2"], language: [/^Q\d+$/, "ভাষার আইটেম, যেমন Q9610"] };

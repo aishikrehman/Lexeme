@@ -68,6 +68,10 @@ const sourceOf = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req); 
 //   site language (lang / lx_lang) — the interface;
 //   lemma language (dict / lx_dict) — which language's lexemes the dictionary, lists and the wizard work with.
 const CODES = CFG.languages.map(l => l.code), UI_CODES = CFG.uiLanguages;
+// the packs as the browser reads them (window.LX.langs), in the configured order; made once
+let langBundle = null;
+const LANG_BUNDLE = () => (langBundle = langBundle || `(function () { const L = ((window.LX = window.LX || {}).langs = window.LX.langs || {});\n` +
+  CFG.languages.map(({ reader, ...l }) => `L[${JSON.stringify(l.code)}] = ${JSON.stringify(l).replace(/</g, "\\u003c")};`).join("\n") + "\n})();\n");
 const cookieOf = (req, k) => (String(req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + k + "=([^;]*)")) || [])[1] || "";
 const choice = (pref, cookie, codes) => req => {
   const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req), p = u && STORE.getPrefs(u).data?.[pref];
@@ -92,8 +96,29 @@ const nodeFlag = req => h => h.replace("<head>", () => { const code = langOf(req
       + `<link rel="preload" href="/fonts/GoogleSans-${code === "bn" ? "bengali" : "latin"}.woff2" as="font" type="font/woff2" crossorigin>`; }).replace("</head>", `<script>window.LX_NODE = true; window.LX_OAUTH1 = ${OAUTH1.enabled}; window.LX_PASTEBACK = ${OAUTH1.pasteBack}; window.LX_USER = ${JSON.stringify(OAUTH1.loggedIn(req) ? OAUTH1.userOf(req) || "অ্যাকাউন্ট" : "").replace(/</g, "\\u003c")}; window.LX_CAN_EDIT = ${OAUTH1.canEdit(req)}; window.LX_GRANTS = ${JSON.stringify(OAUTH1.grantsOf(req)).replace(/</g, "\\u003c")}; window.LX_OAUTH_CLIENT = ${JSON.stringify(process.env.OAUTH_CLIENT_ID || CFG.oauthClientId || "")}; window.LX_SITE = ${siteJson()}; window.LX_ADMIN = ${PANEL.isAdmin(OAUTH1.loggedIn(req) && OAUTH1.userOf(req))}; window.LX_SOURCE = ${JSON.stringify(sourceOf(req))}; window.LX_PREFS = ${prefsOf(req)};</script></head>`).replace("<!--NODE-->", "<script>window.LX_PROXY = true;</script>")
   .replace(/<\/body>/, m => (/class="sd-body"|<body[^>]*class="[^"]*\bwz\b|id="single"/.test(h) ? "" : FOOT.footer(STORE.site(), { wikt: !wiktOff(req) })) + m); // the footer, on every page but the work tools (studio, lexeme wizard, bulk)
 
+// Wikidata Lexeme Forms templates for every language (lexeme-forms.toolforge.org), fetched once a day and slimmed to
+// what the wizard needs: { name: { label, lang, cat, forms: [[label, example, [features]]] } }. Bengali keeps the
+// wizard's own copy (with its sentence rules), so it is left out here.
+let tplCache = null;
+async function lexemeTemplates() {
+  if (tplCache && Date.now() - tplCache.t < 864e5) return tplCache.v;
+  try {
+    const r = await fetch("https://lexeme-forms.toolforge.org/api/v1/template/", { headers: { "User-Agent": CFG.userAgent }, signal: AbortSignal.timeout(20e3) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const v = {};
+    for (const [k, t] of Object.entries(await r.json())) {
+      if (t.language_item_id === "Q9610" || !Array.isArray(t.forms)) continue;
+      v[k] = { label: t.label, lang: t.language_item_id, cat: t.lexical_category_item_id,
+        forms: t.forms.filter(x => x.grammatical_features_item_ids).map(x => [x.label || "", x.example || "", x.grammatical_features_item_ids]) };
+    }
+    tplCache = { t: Date.now(), v };
+  } catch (e) { console.warn("lexeme forms templates:", e.message); if (!tplCache) return {}; }
+  return tplCache.v;
+}
+
 // JSON API.
 const API = {
+  "/api/templates": () => lexemeTemplates(),
   "/api/config": () => R.config(),
   "/api/search": q => R.search(q),
   "/api/forms": q => R.formIds(q), // the wizard's "is this already a form?" check, instant from the index
@@ -273,6 +298,8 @@ const server = http.createServer(async (req, res) => {
     { const m = p.match(/^\/lib\/lang\/([a-z]{2,3})\.ui\.js$/);
       if (m && UI_CODES.includes(m[1]) && m[1] !== "bn") { await UIDATA.ready(m[1]).catch(() => {});
         return send(res, 200, `(window.LX = window.LX || {}).ui = ${JSON.stringify(UIDATA.dict(m[1])).replace(/</g, "\\u003c")};`, "application/javascript; charset=utf-8", { "Cache-Control": "public, max-age=3600" }); } }
+    // every dictionary-language pack in one file (the pages load this instead of one script per language)
+    if (p === "/lib/lang/all.js") return send(res, 200, LANG_BUNDLE(), "application/javascript; charset=utf-8", { "Cache-Control": "public, max-age=3600" });
     if (/^\/lib\/((config|wikidata|lexindex|reader|wiktparse|i18n)|lang\/[a-z]{2,3})\.js$/.test(p)) return sendFile(res, path.join(LIB, p.slice(5)), null, req);
     if (p.startsWith("/lib/")) return send(res, 404, "Not found", "text/plain; charset=utf-8");
     const file = path.normalize(path.join(PUB, p));

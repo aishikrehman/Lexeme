@@ -479,9 +479,28 @@ const markX = s => esc(s).replace(/\[([^\]]*)\]/g, "<mark>$1</mark>");
 
 const NOUN_TPLS = ["bengali-noun-animate", "bengali-noun-inanimate-othervowels", "bengali-noun-inanimate-highvowels", "bengali-noun-inanimate-consonants"];
 const TPL_FOR_CAT = { Q1084: NOUN_TPLS, Q147276: NOUN_TPLS, Q34698: ["bengali-adjective-tatsama-property", "bengali-adjective-others"], Q380057: ["bengali-adverb"], Q24905: ["bengali-verb", "bengali-verb-ano"] };
-const tplList = () => (draft.language === "Q9610" ? TPL_FOR_CAT[draft.category] || [] : []);
+// Every other language: the templates of Wikidata Lexeme Forms itself, read from its API (through our server, cached a day).
+const tplLang = k => TEMPLATES[k]?.lang || "Q9610";
+let tplLoaded = false;
+(async () => {
+  for (const u of ["/api/templates", "https://lexeme-forms.toolforge.org/api/v1/template/"]) {
+    try {
+      const j = await (await fetch(u)).json(); if (!j || typeof j !== "object") continue;
+      for (const [k, t] of Object.entries(j)) {
+        if (TEMPLATES[k]) continue;
+        // the tool's own format (direct) or our slim one (server)
+        TEMPLATES[k] = t.forms?.[0] && !Array.isArray(t.forms[0]) ? { label: t.label, lang: t.language_item_id, cat: t.lexical_category_item_id,
+          forms: t.forms.filter(x => x.grammatical_features_item_ids).map(x => [x.label || "", x.example || "", x.grammatical_features_item_ids]) } : t;
+      }
+      tplLoaded = true; if (draft.language !== "Q9610") renderForms(); return;
+    } catch (e) {}
+  }
+})();
+const tplList = () => (draft.language === "Q9610" ? TPL_FOR_CAT[draft.category] || []
+  : Object.keys(TEMPLATES).filter(k => TEMPLATES[k].lang === draft.language && TEMPLATES[k].cat === draft.category));
 function autoTemplate() {
   const cat = draft.category, list = tplList(); if (!list.length) return "";
+  if (draft.language !== "Q9610") return list[0];
   if (list === NOUN_TPLS) { if (tplAnimate()) return NOUN_TPLS[0]; const e = curEnding(); return e === "a" ? NOUN_TPLS[1] : e === "i" ? NOUN_TPLS[2] : NOUN_TPLS[3]; }
   if (cat === "Q24905") return /ানো$/.test(nfc(draft.lemma)) ? "bengali-verb-ano" : "bengali-verb";
   if (cat === "Q34698") return draft.claims.some(c => c._origin === "tatsama") ? "bengali-adjective-tatsama-property" : "bengali-adjective-others";
@@ -491,6 +510,7 @@ const curTemplate = () => { const l = tplList(); return genOpts.template !== "au
 function prefill(key, w, form) {
   w = nfc(w); if (!w) return "";
   const feats = form[2], T = TEMPLATES[key];
+  if (tplLang(key) !== "Q9610") return form === T.forms[0] ? w : "";
   if (key.startsWith("bengali-noun")) {
     const end = key.endsWith("othervowels") ? "a" : key.endsWith("highvowels") ? "i" : key.endsWith("consonants") ? "c" : curEnding();
     if (feats.includes(FQ.nominative)) return w;
@@ -520,7 +540,7 @@ const CASES = {
 };
 function sentenceGuide(f) {
   const set = f.features.filter(q => q !== FQ.singular).sort().join();
-  const keys = [curTemplate(), ...tplList(), ...Object.keys(TEMPLATES)].filter(Boolean);
+  const keys = [curTemplate(), ...tplList(), ...Object.keys(TEMPLATES).filter(k => tplLang(k) === draft.language)].filter(Boolean);
   for (const k of keys) { const row = TEMPLATES[k].forms.find(r => [...r[2]].sort().join() === set); if (row) return { q: shortQ(row[2]), name: row[0], s: row[1], feats: row[2] }; }
   const k = new Set(f.features.map(q => FKEY[q]).filter(Boolean)); const pl = k.has("plural"); const cat = catBy(draft.category)?.key;
   if (cat === "adjective") return { q: "কেমন?", name: "বিশেষণ", s: "এটা খুব [X] জিনিস।", feats: f.features };
@@ -1171,7 +1191,7 @@ function templateTable() {
   const cat = catBy(draft.category); const w = nfc(draft.lemma);
   const list = tplList();
   if (!draft.category) { tpl.key = ""; tpl.sig = ""; return `<p class="note">আগে ওপরে শব্দশ্রেণি বাছুন; তারপর সেই শ্রেণির সব রূপ এখানে আসবে।</p>`; }
-  if (draft.language !== "Q9610") { tpl.key = ""; tpl.sig = ""; return `<p class="note">উইকি উপাত্ত লেক্সিম ফর্মসের টেমপ্লেটগুলো শুধু বাংলার জন্য। ${esc(langBy(draft.language)?.bn || "এই ভাষা")}র রূপ নিচে “নতুন রূপ যোগ করুন” দিয়ে যোগ করুন।</p>`; }
+  if (!list.length && !tplLoaded && draft.language !== "Q9610") { tpl.key = ""; tpl.sig = ""; return `<p class="hint" aria-busy="true">⏳</p>`; }
   if (!list.length) { tpl.key = ""; tpl.sig = ""; return `<p class="note">${esc(cat ? cat.bn : draft.category)} শব্দশ্রেণির জন্য উইকি উপাত্ত লেক্সিম ফর্মসে কোনো টেমপ্লেট নেই। নিচে “নতুন রূপ যোগ করুন” দিয়ে রূপ যোগ করুন।</p>`; }
   if (!w) return `<p class="hint">ওপরে শব্দটি লিখুন; টেমপ্লেটের সব রূপ নিজে থেকেই পূরণ হবে।</p>`;
   const key = ensureTpl(); const isVerb = key.startsWith("bengali-verb"); const isNoun = key.startsWith("bengali-noun");
@@ -1193,7 +1213,7 @@ function templateTable() {
       return `${r.sec ? `<tr class="sec"><td colspan="5">${esc(r.sec)}</td></tr>` : ""}<tr class="${linked.length ? "on" : "off"}${open ? " open" : ""}">
         <td><input type="checkbox" data-tpl-on="${i}" ${linked.length || (tpl.on[i] && !v) ? "checked" : ""} ${saved ? 'disabled title="উইকি উপাত্তে আছে; মুছতে বিস্তারিত খুলুন"' : ""} aria-label="${esc(r.label)} যোগ করুন"></td>
         <td class="case"><span class="cl">${esc(r.label)}</span>${q ? `<span class="sq">${esc(q)}</span>` : ""}${tipHtml(r.feats)}${saved ? ' <span class="tag">উইকি উপাত্তে আছে</span>' : ""}</td>
-        <td><input class="in" lang="bn" data-tpl-i="${i}" value="${esc(v)}" aria-label="${esc(r.label)}">${linked.map(f => `<span data-abadge="${f._key}">${audioBadge(f)}</span>`).join("")}</td>
+        <td><input class="in" lang="${esc(langBy(draft.language)?.code || "bn")}" data-tpl-i="${i}" value="${esc(v)}" aria-label="${esc(r.label)}">${linked.map(f => `<span data-abadge="${f._key}">${audioBadge(f)}</span>`).join("")}</td>
         <td class="bn" data-tpl-s="${i}">${markX(fillX(r.ex, v))}</td>
         <td>${linked.length ? `<button class="btn ghost small" data-act="toggleRow" data-i="${i}" aria-expanded="${open}">${open ? "বন্ধ" : "বিস্তারিত"}</button>` : ""}</td></tr>
         ${open ? `<tr class="detail"><td colspan="5">${linked.map(f => formDetail(draft.forms.indexOf(f), r.ex)).join("")}</td></tr>` : ""}`; }).join("")}
@@ -1468,7 +1488,7 @@ function renderPreview() {
   const val = (v, p) => { const ch = VALUE_CHOICES[p]?.find(([q]) => q === v); return ch ? `${esc(ch[1])} ${wdLink(v, "↗")}` : typeof v === "string" && wdUrl(v) ? wdLink(v, v) : esc(fmtValue(v)); };
   $("#preview").innerHTML = `
     <p class="pv-lemma" lang="bn">${esc(nfc(d.lemma)) || '<span class="muted">শব্দ</span>'} <button class="pvb" data-act="pvHero" data-f="lemma" title="শব্দ বদলান" aria-label="শব্দ বদলান">✎</button></p>
-    <p class="pv-meta">${esc(lang ? biLabel(lang.bn, lang.en) : d.language)}, ${cat ? esc(biLabel(cat.bn, cat.en)) : d.category ? esc(d.category) : '<span class="muted">শব্দশ্রেণি বাছা হয়নি</span>'}${d.existingId ? `; ${wdLink(d.existingId)}` : "; নতুন লেক্সিম"} <button class="pvb" data-act="pvHero" data-f="cat" title="ভাষা বা শব্দশ্রেণি বদলান" aria-label="শব্দশ্রেণি বদলান">✎</button></p>
+    <p class="pv-meta">${esc(lang ? biLabel(lang.bn, lang.en) : d.language)}, ${cat ? esc(biLabel(cat.bn, cat.en)) : d.category ? esc(d.category) : '<span class="muted">শব্দশ্রেণি বাছা হয়নি</span>'}${d.existingId ? `; ${wdLink(d.existingId)}` : "; <span>নতুন লেক্সিম</span>"} <button class="pvb" data-act="pvHero" data-f="cat" title="ভাষা বা শব্দশ্রেণি বদলান" aria-label="শব্দশ্রেণি বদলান">✎</button></p>
     ${d.orig?.otherLemmas?.length ? `<p class="hint">অন্যান্য বানান: ${d.orig.otherLemmas.map(l => `${esc(l.value)} (${l.language})`).join(", ")}</p>` : ""}
     ${st.length ? `<h4>বিবৃতি</h4><ul class="pv-list">${st.map(([c, i]) => `<li><span><span class="muted">${esc(plbi(c.prop))}:</span> <span lang="bn">${val(c.value, c.prop)}</span></span>${btns("claim", i, plbi(c.prop))}</li>`).join("")}</ul>` : ""}
     <h4>অর্থ</h4>${d.senses.length ? `<ol class="pv-list">${d.senses.map((s, i) => `<li><span lang="bn">${esc(senseSummary(s))}${s.gloss.bn && s.gloss.en ? `; ${esc(s.gloss.en)}` : ""}</span>${btns("sense", i, "অর্থ " + toBn(i + 1))}</li>`).join("")}</ol>` : '<p class="muted">এখনো নেই।</p>'}

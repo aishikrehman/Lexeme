@@ -82,7 +82,15 @@ if (require.main === module) {
   const [cmd, lang] = process.argv.slice(2);
   const all = extract();
   const packs = fs.readdirSync(path.join(ROOT, "lib/lang")).filter(f => /^[a-z]{2,3}\.ui\.js$/.test(f)).map(f => f.split(".")[0]);
-  if (cmd === "missing" || cmd === "all") {
+  if (cmd === "missing" && lang !== "en") {
+    // another site language: only what neither the data (lib/uidata.js) nor the hand file gives
+    const UIDATA = require(path.join(ROOT, "lib/uidata"));
+    UIDATA.ready(lang).catch(() => {}).then(() => {
+      const d = UIDATA.dict(lang), en = require(path.join(ROOT, "lib/lang/en.ui.js"));
+      const o = {}; for (const [s] of all) if (!(s in d) || (s in en && d[s] === en[s])) o[s] = "";
+      process.stdout.write(JSON.stringify(o, null, 1) + "\n");
+    });
+  } else if (cmd === "missing" || cmd === "all") {
     const ui = cmd === "all" ? {} : require(path.join(ROOT, "lib/lang", lang + ".ui.js"));
     const o = {}; for (const [s, files] of all) if (!(s in ui)) o[s] = cmd === "all" ? files.join(" ") : "";
     process.stdout.write(JSON.stringify(o, null, 1) + "\n");
