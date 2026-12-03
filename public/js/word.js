@@ -10,7 +10,9 @@ let NB = {}; // previous / next word
 const plab = p => SITE.plabelBn[p] || L[p]?.label || p;
 const fileUrl = (name, w) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}${w ? "?width=" + w : ""}`;
 const val = (claims, p) => (claims?.[p] || []).filter(c => c.mainsnak.snaktype === "value").map(c => c.mainsnak.datavalue.value);
-const firstText = o => { if (!o) return ""; const v = o.bn || o.en || Object.values(o)[0]; return v ? v.value : ""; };
+// texts in many languages (glosses, representations): the word's own language first, then the site language
+let OWN = "";
+const firstText = o => { if (!o) return ""; const v = [OWN, window.LX_UI || "bn", "en", "bn"].map(c => o[c]).find(Boolean) || Object.values(o)[0]; return v ? v.value : ""; };
 const editUrl = id => `wizard.html?id=${id}&return=1`;
 
 /* ---------- value formatting ---------- */
@@ -72,7 +74,7 @@ function conceptBox(s, main) {
 function senses(e) {
   if (!e.senses.length) return `<p class="muted">এই শব্দের কোনো অর্থ এখনো যোগ করা হয়নি। <a href="${editUrl(e.id)}">অর্থ যোগ করুন</a></p>`;
   return e.senses.map((s, i) => {
-    const g = s.glosses || {}; const main = g.bn?.value || firstText(g);
+    OWN = SITE.languages.find(l => l.qid === e.language)?.code || ""; const g = s.glosses || {}; const main = firstText(g);
     const others = Object.values(g).filter(x => x.value !== main);
     const rel = (p, t) => { const cs = s.claims?.[p] || []; return cs.length ? `<div style="margin-top:6px"><span class="muted">${t}:</span> <span class="taglist" style="display:inline-flex">${cs.map(c => `<span>${fmtSnak(c.mainsnak)}</span>`).join("")}</span></div>` : ""; };
     const trans = (s.claims?.P5972 || []).map(c => c.mainsnak.datavalue?.value?.id).filter(Boolean);
@@ -160,7 +162,7 @@ async function render(id, { fresh = false, keepTabs = false } = {}) {
   const e = ENT = d.entity; L = d.labels; CUR = id; NB = {};
   e.forms = e.forms || []; e.senses = e.senses || []; e.claims = e.claims || {};
   const lemma = Object.values(e.lemmas).map(l => l.value).join(" / ");
-  document.title = `${lemma} · ${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}`;
+  document.title = `${lemma} · ${window.LX_SITE?.siteName || "Lexeme"}`;
   const parts = [
     ["senses", `অর্থ <span class="muted">(${toBn(e.senses.length)})</span>`, senses(e)],
     ["usage", "প্রয়োগের উদাহরণ", usageUnattached(e)],

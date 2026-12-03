@@ -1,5 +1,5 @@
 "use strict";
-// লেক্সিম.বাংলা — Node.js server (no external dependencies; Node 18+).
+// Lexeme — Node.js server (no external dependencies; Node 18+).
 // Serves the reader/dictionary pages and the Lexeme Wizard, a cached JSON API over Wikidata,
 // and a pass-through proxy the wizard uses for all Wikidata / Commons / SPARQL traffic.
 require("./lib/log"); // first: keeps the last lines of console output for the admin dashboard
@@ -14,7 +14,8 @@ const WIKT = require("./lib/wiktionary");
 const FOOT = require("./lib/footer");
 const SSR = require("./lib/ssr"); // <noscript> content: pages keep working with JavaScript blocked
 const PANEL = require("./lib/panel"); // /settings, /feedback, /admin — server-made pages
-const STORE = require("./lib/store"); // স্টুডিও লিব্রে: recordings and word lists per logged-in user // titles, descriptions, structured data, sitemap // Wikimedia OAuth 1.0a login, server-side (secret stays here)
+const STORE = require("./lib/store");
+const I18N = require("./lib/i18n"); // interface language (lib/lang/<code>.ui.js) // স্টুডিও লিব্রে: recordings and word lists per logged-in user // titles, descriptions, structured data, sitemap // Wikimedia OAuth 1.0a login, server-side (secret stays here)
 
 // Port: PORT, or `node server.js 3001`, or the port of the public URL (oauth.local.json "publicUrl"), else 3000.
 const PORT = +process.env.PORT || +process.argv[2] || +(OAUTH1.publicUrl && new URL(OAUTH1.publicUrl).port) || 3000;
@@ -53,7 +54,7 @@ function cleanRedirect(p, search) {
 // tags, headings — wherever the default name stands.
 function rename(h) {
   const s = STORE.site(), D = STORE.SITE_DEFAULTS, esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  if (s.siteName !== D.siteName) h = h.split("লেক্সিম<b>.</b>বাংলা").join(esc(s.siteName));
+  if (s.siteName !== D.siteName) h = h.split(">Lexeme<").join(">" + esc(s.siteName) + "<");
   for (const k of ["siteName", "studioName", "wizardName", "lexinaryName", "bulkName"]) if (s[k] && s[k] !== D[k]) h = h.split(D[k]).join(esc(s[k]));
   return h;
 }
@@ -61,11 +62,29 @@ function rename(h) {
 // the dictionary source a logged-in user chose (both / wd / wikt), so every page starts with it
 // the few per-user switches pages read at once (logged in only)
 const prefsOf = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req), d = (u && STORE.getPrefs(u).data) || {}; return JSON.stringify({ editplan: !!d.editplan, wikt: d.wikt !== false }); };
-const wiktOff = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req); return !!u && STORE.getPrefs(u).data?.wikt === false; };
+const wiktOff = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req); return dictOf(req) !== "bn" || (!!u && STORE.getPrefs(u).data?.wikt === false); };
 const sourceOf = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req); return (u && STORE.getPrefs(u).data?.source) || ""; };
+// Two separate choices, each from the account's settings when logged in, else a cookie, else English:
+//   site language (lang / lx_lang) — the interface;
+//   lemma language (dict / lx_dict) — which language's lexemes the dictionary, lists and the wizard work with.
+const CODES = CFG.languages.map(l => l.code);
+const cookieOf = (req, k) => (String(req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + k + "=([^;]*)")) || [])[1] || "";
+const choice = (pref, cookie) => req => {
+  const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req), p = u && STORE.getPrefs(u).data?.[pref];
+  if (CODES.includes(p)) return p;
+  const c = cookieOf(req, cookie); return CODES.includes(c) ? c : CFG.defaultLang;
+};
+const langOf = choice("lang", "lx_lang"), dictOf = choice("dict", "lx_dict");
+// the interface dictionaries, loaded once (a new language pack needs a restart anyway)
+// Names of word classes, features and languages need no dictionary: their English (Wikidata) names are in the config.
+const NAMES_EN = Object.fromEntries([...CFG.categories, ...Object.values(CFG.features || {}), ...CFG.languages].filter(x => x.bn && x.en).map(x => [x.bn, x.en]));
+const UI = {}; const uiT = code => (UI[code] = UI[code] || I18N.compile(code === "bn" ? {} : { ...(code === "en" ? NAMES_EN : {}), ...(() => { try { return require("./lib/lang/" + code + ".ui"); } catch (e) { return {}; } })() }));
+const translate = (req, h) => { const code = langOf(req); return code === "bn" ? h : I18N.html(h, uiT(code), code); };
 const siteJson = () => { const s = STORE.site(); delete s.admins; return JSON.stringify(s).replace(/</g, "\\u003c"); };
 // Tell every page it is behind this server (clean links, wizard proxy) and who is logged in.
-const nodeFlag = req => h => h.replace("<head>", '<head><base href="/"><link rel="preload" href="/fonts/NotoSerifBengali-Regular.woff2" as="font" type="font/woff2" crossorigin>').replace("</head>", `<script>window.LX_NODE = true; window.LX_OAUTH1 = ${OAUTH1.enabled}; window.LX_PASTEBACK = ${OAUTH1.pasteBack}; window.LX_USER = ${JSON.stringify(OAUTH1.loggedIn(req) ? OAUTH1.userOf(req) || "অ্যাকাউন্ট" : "").replace(/</g, "\\u003c")}; window.LX_CAN_EDIT = ${OAUTH1.canEdit(req)}; window.LX_GRANTS = ${JSON.stringify(OAUTH1.grantsOf(req)).replace(/</g, "\\u003c")}; window.LX_OAUTH_CLIENT = ${JSON.stringify(process.env.OAUTH_CLIENT_ID || CFG.oauthClientId || "")}; window.LX_SITE = ${siteJson()}; window.LX_ADMIN = ${PANEL.isAdmin(OAUTH1.loggedIn(req) && OAUTH1.userOf(req))}; window.LX_SOURCE = ${JSON.stringify(sourceOf(req))}; window.LX_PREFS = ${prefsOf(req)};</script></head>`).replace("<!--NODE-->", "<script>window.LX_PROXY = true;</script>")
+const nodeFlag = req => h => h.replace("<head>", () => { const code = langOf(req), dict = CFG.languages.find(l => l.code === dictOf(req));
+    return `<head><base href="/"><script>window.LX_UI = "${code}"; window.LX_LANG = "${dict.qid}";</script>` + (code === "bn" ? "" : `<script src="lib/lang/${code}.ui.js"></script><script src="lib/i18n.js"></script>`)
+      + `<link rel="preload" href="/fonts/GoogleSans-${code === "bn" ? "bengali" : "latin"}.woff2" as="font" type="font/woff2" crossorigin>`; }).replace("</head>", `<script>window.LX_NODE = true; window.LX_OAUTH1 = ${OAUTH1.enabled}; window.LX_PASTEBACK = ${OAUTH1.pasteBack}; window.LX_USER = ${JSON.stringify(OAUTH1.loggedIn(req) ? OAUTH1.userOf(req) || "অ্যাকাউন্ট" : "").replace(/</g, "\\u003c")}; window.LX_CAN_EDIT = ${OAUTH1.canEdit(req)}; window.LX_GRANTS = ${JSON.stringify(OAUTH1.grantsOf(req)).replace(/</g, "\\u003c")}; window.LX_OAUTH_CLIENT = ${JSON.stringify(process.env.OAUTH_CLIENT_ID || CFG.oauthClientId || "")}; window.LX_SITE = ${siteJson()}; window.LX_ADMIN = ${PANEL.isAdmin(OAUTH1.loggedIn(req) && OAUTH1.userOf(req))}; window.LX_SOURCE = ${JSON.stringify(sourceOf(req))}; window.LX_PREFS = ${prefsOf(req)};</script></head>`).replace("<!--NODE-->", "<script>window.LX_PROXY = true;</script>")
   .replace(/<\/body>/, m => (/class="sd-body"|<body[^>]*class="[^"]*\bwz\b|id="single"/.test(h) ? "" : FOOT.footer(STORE.site(), { wikt: !wiktOff(req) })) + m); // the footer, on every page but the work tools (studio, lexeme wizard, bulk)
 
 // JSON API.
@@ -102,7 +121,7 @@ function send(res, status, body, type = "application/json; charset=utf-8", extra
 // cached for a year (below).
 function stamp(html) {
   return html.replace(/\b(src|href)="((?:\.\.\/)?(?:js|css|fonts|lib)\/[^"?#]+)"/g, (m, attr, ref) => {
-    const f = ref.startsWith("../lib/") || ref.startsWith("lib/") ? path.join(LIB, path.basename(ref)) : path.join(PUB, ref.replace(/^\.\.\//, ""));
+    const f = ref.startsWith("../lib/") || ref.startsWith("lib/") ? path.join(LIB, ref.replace(/^(\.\.\/)?lib\//, "")) : path.join(PUB, ref.replace(/^\.\.\//, ""));
     try { return `${attr}="${ref}?v=${fs.statSync(f).mtimeMs.toString(36).replace(".", "")}"`; } catch (e) { return m; }
   });
 }
@@ -236,16 +255,16 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, JSON.stringify(out), undefined, { "Cache-Control": p === "/api/random" || p.startsWith("/api/wikt/") ? "no-store" : "public, max-age=60" });
     }
     const user = OAUTH1.loggedIn(req) && OAUTH1.userOf(req);
-    if (await PANEL.handle(req, res, url, user, readBody, h => stamp(rename(nodeFlag(req)(h))))) return;
+    if (await PANEL.handle(req, res, url, user, readBody, h => stamp(translate(req, rename(nodeFlag(req)(h)))))) return;
     const moved = cleanRedirect(p, url.search);
     if (moved) { res.writeHead(301, { Location: moved }); return res.end(); }
     // Every page learns it runs behind this server (clean links; the wizard routes its Wikidata calls through /proxy).
     for (const [rx, file] of CLEAN) { const m = p.match(rx); if (m) {
       const name = typeof file === "function" ? file(m) : file;
-      const ns = await SSR.noscript(name, m, url, STORE.site()); // the page's content for browsers without JavaScript
-      return sendFile(res, path.join(PUB, name), h => stamp(rename(SEO.apply(nodeFlag(req)(h), req, name, m))).replace(/<body[^>]*>/, b => b + ns)); } }
+      req.lxUi = langOf(req); const ns = await SSR.noscript(name, m, url, STORE.site(), dictOf(req)); // the page's content for browsers without JavaScript
+      return sendFile(res, path.join(PUB, name), h => stamp(translate(req, rename(SEO.apply(nodeFlag(req)(h), req, name, m)).replace(/<body[^>]*>/, b => b + ns)))); } }
     // Only the reader engine files are shared with browsers (not oauth1.js and other server code).
-    if (/^\/lib\/(config|wikidata|lexindex|reader|wiktparse)\.js$/.test(p)) return sendFile(res, path.join(LIB, p.slice(5)), null, req);
+    if (/^\/lib\/((config|wikidata|lexindex|reader|wiktparse|i18n)|lang\/[a-z]{2,3}(\.ui)?)\.js$/.test(p)) return sendFile(res, path.join(LIB, p.slice(5)), null, req);
     if (p.startsWith("/lib/")) return send(res, 404, "Not found", "text/plain; charset=utf-8");
     const file = path.normalize(path.join(PUB, p));
     if (!file.startsWith(PUB)) return send(res, 403, "Forbidden", "text/plain; charset=utf-8");
@@ -257,7 +276,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`লেক্সিম.বাংলা running at ${OAUTH1.publicUrl || "http://localhost:" + PORT}`);
+  console.log(`Lexeme running at ${OAUTH1.publicUrl || "http://localhost:" + PORT}`);
   if (OAUTH1.enabled) console.log(`OAuth login: callback ${OAUTH1.callbackUrl} — open the site at ${OAUTH1.publicUrl || "the consumer's callback host"}`);
   // Build (or load from cache/) the local word index of every language right away, so searches are instant.
   const IX = require("./lib/lexindex");

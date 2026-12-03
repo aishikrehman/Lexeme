@@ -19,7 +19,7 @@
     setMode(true); setBulkView("table");
     $(".top .bname").textContent = window.LX_SITE?.bulkName || "একসঙ্গে অনেক লেক্সিম";
     $(".top .bsub").textContent = "স্প্রেডশিটে অনেক শব্দ একসঙ্গে লিখুন বা পেস্ট করুন, যাচাই করুন, তারপর একবারে উইকি উপাত্তে সংরক্ষণ করুন";
-    document.title = `${window.LX_SITE?.bulkName || "একসঙ্গে অনেক"} · ${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}`;
+    document.title = `${window.LX_SITE?.bulkName || "একসঙ্গে অনেক"} · ${window.LX_SITE?.siteName || "Lexeme"}`;
   } else setMode(false);
   // (no fixed save bar: the review tab has the save button, with its checks and log)
 

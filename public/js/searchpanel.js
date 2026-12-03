@@ -62,7 +62,7 @@ function mountSearch(root, out, { page = false } = {}) {
     q$(".sp-x").hidden = !one.value;
     const params = { ...v, field: fieldStr() };
     const label = filled.map(k => (k === "q" ? `“${v.q}”` : `${HOW_BN[k]} “${v[k]}”`)).join(" ও ");
-    if (page) { history.replaceState(null, "", cleanUrl("search.html?" + qs(params))); document.title = (label ? `${label} · ` : "") + `খুঁজুন · ${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}`; }
+    if (page) { history.replaceState(null, "", cleanUrl("search.html?" + qs(params))); document.title = (label ? `${label} · ` : "") + `খুঁজুন · ${window.LX_SITE?.siteName || "Lexeme"}`; }
     const hint = q$(".sp-hint");
     if (!filled.length) { hint.textContent = ""; out.innerHTML = ""; if (page) setExport("", []); return; }
     const my = ++seq, limit = page ? 200 : 12; out.innerHTML = skeleton(page ? 5 : 3);

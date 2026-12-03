@@ -9,9 +9,9 @@ async function load() {
   try {
     const h = H = await getJSON(`/api/home?${qs({ lang })}`);
     $("#stats").innerHTML = [
-      [h.total, "মোট শব্দ"], [h.glossed, "বাংলা সংজ্ঞাসহ"], [h.idiomCount, "বাগধারা"], [h.proverbCount, "প্রবাদ"],
-    ].map(([n, t]) => `<div class="h-stat"><b>${toBn((n || 0).toLocaleString("en-IN"))}</b><span>${t}</span></div>`).join("");
-    $("#wotd-date").textContent = new Date(h.date).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+      [h.total, "মোট শব্দ"], [h.glossed, "সংজ্ঞাসহ"], [h.idiomCount, "বাগধারা"], [h.proverbCount, "প্রবাদ"],
+    ].map(([n, t]) => `<div class="h-stat"><b>${toBn((n || 0).toLocaleString(UI_EN ? "en-US" : "en-IN"))}</b><span>${t}</span></div>`).join("");
+    $("#wotd-date").textContent = new Date(h.date).toLocaleDateString(UI_EN ? "en-GB" : "bn-BD", { day: "numeric", month: "long", year: "numeric" });
     drawWord(h.wotd, h.labels, "আজকের শব্দ");
     quoteAt(0);
     newQuiz();

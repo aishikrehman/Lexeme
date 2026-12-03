@@ -37,7 +37,7 @@
 /* quiz */
 .h-q-def{font-size:19px;margin:0 0 6px}
 .h-q-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.h-q-opt{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 14px;font:600 16px "Noto Serif Bengali",serif;cursor:pointer;text-align:left;transition:all .12s}
+.h-q-opt{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 14px;font:600 16px "Google Sans","Noto Serif Bengali",serif;cursor:pointer;text-align:left;transition:all .12s}
 .h-q-opt:hover:not(:disabled){border-color:var(--primary);background:var(--chip);transform:translateX(2px)}
 .h-q-opt.right{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
 .h-q-opt.wrong{border-color:var(--err);background:var(--err-soft);color:var(--err)}

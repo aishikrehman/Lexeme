@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>সংকলন · লেক্সিম.বাংলা</title>
+<title>সংকলন · Lexeme</title>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="css/sitenav.css">
 </head>
@@ -15,7 +15,7 @@
   <div class="rows" id="out"></div>
   <div id="pager"></div>
 </main>
-<script src="js/sitenav.js"></script><script src="js/auth.js"></script>
+<script src="../lib/lang/en.js"></script><script src="../lib/lang/bn.js"></script><script src="js/sitenav.js"></script><script src="js/auth.js"></script>
 <script src="../lib/config.js"></script><script src="../lib/wikidata.js"></script><script src="../lib/lexindex.js"></script><script src="../lib/reader.js"></script>
 <script src="js/common.js"></script>
 <script>
@@ -23,7 +23,7 @@
 const cat = (location.pathname.match(/\/collection\/(idiom|proverb)/) || [])[1] || (params().cat === "proverb" ? "proverb" : "idiom");
 const page = +params().page || 1;
 const T = { idiom: ["বাগধারা", "Idioms", "যে শব্দগুচ্ছের অর্থ আক্ষরিক অর্থ থেকে আলাদা।"], proverb: ["প্রবাদ-প্রবচন", "Proverbs", "লোকমুখে প্রচলিত জ্ঞানগর্ভ উক্তি।"] }[cat];
-$("#title").innerHTML = T[0]; $("#lead").textContent = T[2]; document.title = `${T[0]} · লেক্সিম.বাংলা`;
+$("#title").innerHTML = T[0]; $("#lead").textContent = T[2]; document.title = `${T[0]} · Lexeme`;
 $("#add").href = `wizard.html?cat=${cat}`;
 mountExport($("#count").parentElement);
 configReady.then(async () => {

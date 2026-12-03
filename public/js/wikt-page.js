@@ -8,6 +8,9 @@
   if (window.LX_PREFS?.wikt === false) { // Wiktionary off in the user's settings: the wizard works with Wikidata only
     document.querySelectorAll("#src-wikt, .pv-tabs, #pv-wikt").forEach(el => { el.hidden = true; }); $("#src-wd")?.closest(".src-pick")?.setAttribute("hidden", ""); return;
   }
+  // only Bengali Wiktionary is supported: for a word in another language the Wiktionary parts stay out of the way
+  const bnOnly = () => draft.language === "Q9610";
+  const syncVis = () => { const on = bnOnly(); document.querySelectorAll("#src-wikt, .pv-tabs").forEach(el => { el.hidden = !on; }); if (!on && pvTab === "wikt") setPv("plain"); };
   const WIKT = window.LX_PROXY ? "/proxy/wikt" : "https://bn.wiktionary.org/w/api.php";
   const PAGE = t => `https://bn.wiktionary.org/wiki/${encodeURIComponent(t.replace(/ /g, "_"))}`;
   const LEX_RX = /\{\{\s*লে\s*\|\s*(L\d+)/g;
@@ -30,7 +33,7 @@
     tpl.content.querySelectorAll("script,style,link,meta,iframe,object,embed").forEach(n => n.remove());
     tpl.content.querySelectorAll("*").forEach(n => { for (const a of [...n.attributes]) if (/^on/i.test(a.name)) n.removeAttribute(a.name); });
     tpl.content.querySelectorAll("a[href]").forEach(a => { a.href = new URL(a.getAttribute("href"), "https://bn.wiktionary.org/wiki/").href; a.target = "_blank"; a.rel = "noopener"; });
-    pvRoot.innerHTML = `<style>:host{display:block}.pg{font:15px/1.6 "Noto Serif Bengali",sans-serif;color:#202122;padding:8px 12px}h2{font-size:1.35em;border-bottom:1px solid #a2a9b1;margin:.4em 0 .3em;font-weight:normal}h3{font-size:1.1em;margin:.8em 0 .2em}h4{font-size:1em;margin:.6em 0 .2em}a{color:#36c;text-decoration:none}a.new{color:#d73333}ol,ul{margin:.2em 0 .4em 1.4em;padding:0}dl,dd{margin:0 0 0 1.2em}.IPA{font-family:"Charis SIL","Doulos SIL",sans-serif}table{border-collapse:collapse;font-size:.92em}td,th{border:1px solid #c8ccd1;padding:2px 6px}.mw-editsection{display:none}.ed{display:inline-flex;gap:2px;margin:0 6px 0 0;vertical-align:1px}.ed button{border:1px solid #c8ccd1;background:#f8f9fa;border-radius:6px;padding:0 6px;font-size:12px;line-height:18px;cursor:pointer;color:#36c}.ed button.x{color:#d73333}.ed button:hover{background:#eaf3ff}h3 .ed{margin-left:6px}</style><div class="pg"></div>`;
+    pvRoot.innerHTML = `<style>:host{display:block}.pg{font:15px/1.6 "Google Sans","Noto Serif Bengali",sans-serif;color:#202122;padding:8px 12px}h2{font-size:1.35em;border-bottom:1px solid #a2a9b1;margin:.4em 0 .3em;font-weight:normal}h3{font-size:1.1em;margin:.8em 0 .2em}h4{font-size:1em;margin:.6em 0 .2em}a{color:#36c;text-decoration:none}a.new{color:#d73333}ol,ul{margin:.2em 0 .4em 1.4em;padding:0}dl,dd{margin:0 0 0 1.2em}.IPA{font-family:"Charis SIL","Doulos SIL",sans-serif}table{border-collapse:collapse;font-size:.92em}td,th{border:1px solid #c8ccd1;padding:2px 6px}.mw-editsection{display:none}.ed{display:inline-flex;gap:2px;margin:0 6px 0 0;vertical-align:1px}.ed button{border:1px solid #c8ccd1;background:#f8f9fa;border-radius:6px;padding:0 6px;font-size:12px;line-height:18px;cursor:pointer;color:#36c}.ed button.x{color:#d73333}.ed button:hover{background:#eaf3ff}h3 .ed{margin-left:6px}</style><div class="pg"></div>`;
     pvRoot.querySelector(".pg").append(tpl.content);
     addEditButtons();
   };
@@ -78,7 +81,7 @@
   }
   let pvSeq = 0, pvT;
   async function renderWikt() {
-    if (pvTab !== "wikt") return;
+    if (pvTab !== "wikt" || !bnOnly()) return;
     const lem = nfc(draft.lemma || ""), my = ++pvSeq, frame = $("#pvw-frame"), note = $("#pvw-note");
     if (!lem) { note.textContent = "শব্দ লিখলে পূর্বরূপ আসবে।"; pvRoot.innerHTML = ""; return; }
     const text = draftWikitext(); // always the draft as it is now (with unsaved changes), so it can be edited from here
@@ -91,13 +94,13 @@
   }
   // redraw (debounced) whenever the draft changes while this tab is open
   const origSP = schedulePreview;
-  schedulePreview = function () { origSP(); clearTimeout(pvT); pvT = setTimeout(renderWikt, 900); };
-  setTimeout(() => setPv(pvTab), 0);
+  schedulePreview = function () { origSP(); syncVis(); clearTimeout(pvT); pvT = setTimeout(renderWikt, 900); };
+  setTimeout(() => { setPv(pvTab); syncVis(); }, 0);
   // What is on bn.wiktionary under this title now.
   let seq = 0, t;
   async function check() {
     const title = (draft.lemma || "").trim(); const my = ++seq;
-    if (!title) { page = null; return draw(); }
+    if (!title || !bnOnly()) { page = null; return draw(); }
     $("#wikt-status").innerHTML = `<span class="muted">উইকিঅভিধানে “${esc(title)}” দেখা হচ্ছে…</span>`;
     try {
       const j = await api(WIKT, { action: "query", titles: title, prop: "revisions", rvprop: "content", rvslots: "main", redirects: "1" });
@@ -236,7 +239,7 @@
 
   // After a successful save: do it, with a final confirmation for replacing hand-written text.
   window.LX_afterSave = async function (lid) {
-    if (mode === "off") return;
+    if (mode === "off" || !bnOnly()) return;
     const linkify = s => s.replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
     const log = m => { const lb = $("#submit-log"); if (lb) { lb.hidden = false; lb.insertAdjacentHTML("beforeend", `<div>${linkify(esc(m))}</div>`); } };
     await check();
@@ -250,7 +253,7 @@
     if (p.act === "replace" && !confirm(`উইকিঅভিধানের “${page.title}” পাতার বাংলা অংশটি হাতে লেখা। শুধু সেই অংশের জায়গায় {{লে|${lid}}} বসবে; অন্য ভাষার অংশ যেমন আছে থাকবে (পুরোনো লেখা ইতিহাসে থাকবে)। নিশ্চিত?`)) { log("উইকিঅভিধান: প্রতিস্থাপন বাতিল করা হলো।"); return; }
     try {
       const token = await csrf(WIKT);
-      const summary = { create: `${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}: উইকি উপাত্ত লেক্সিম ${lid} থেকে পাতা ({{লে}})`, append: `${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}: লেক্সিম ${lid} যোগ ({{লে}})`, replace: `${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}: বাংলা অংশ উইকি উপাত্ত লেক্সিম ${lid} ({{লে}}) দিয়ে প্রতিস্থাপন` }[p.act];
+      const summary = { create: `${window.LX_SITE?.siteName || "Lexeme"}: উইকি উপাত্ত লেক্সিম ${lid} থেকে পাতা ({{লে}})`, append: `${window.LX_SITE?.siteName || "Lexeme"}: লেক্সিম ${lid} যোগ ({{লে}})`, replace: `${window.LX_SITE?.siteName || "Lexeme"}: বাংলা অংশ উইকি উপাত্ত লেক্সিম ${lid} ({{লে}}) দিয়ে প্রতিস্থাপন` }[p.act];
       const params = { action: "edit", title: page.title, text: p.text, summary, token, ...(p.act === "create" ? { createonly: "1" } : { nocreate: "1" }) };
       const r = await api(WIKT, params, { post: true });
       log(`উইকিঅভিধান: ${r.edit?.result === "Success" ? "সম্পন্ন" : JSON.stringify(r.edit || r)} — ${PAGE(page.title)}`);

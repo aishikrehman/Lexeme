@@ -1,5 +1,8 @@
 "use strict";
 const ICONS = {"book": "<path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z\"/><path d=\"M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5\"/>", "tag": "<path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "link": "<path d=\"M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1\"/>", "branch": "<circle cx=\"6\" cy=\"5\" r=\"2\"/><circle cx=\"6\" cy=\"19\" r=\"2\"/><circle cx=\"18\" cy=\"7\" r=\"2\"/><path d=\"M6 7v10\"/><path d=\"M18 9c0 5-6 4-11.5 8.5\"/>", "quote": "<path d=\"M6 7h4v4c0 3-1.5 5-4 6\"/><path d=\"M14 7h4v4c0 3-1.5 5-4 6\"/>", "bookmark": "<path d=\"M6 3h12v18l-6-4-6 4z\"/>", "list": "<path d=\"M4 6h11M4 12h11M4 18h7\"/><path d=\"M18 15v6M15 18h6\"/>", "layers": "<path d=\"M12 3 2 8l10 5 10-5z\"/><path d=\"m2 13 10 5 10-5\"/>", "bulb": "<path d=\"M9 18h6M10 21h4\"/><path d=\"M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z\"/>", "check": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12 3 3 5-6\"/>", "upload": "<path d=\"M12 15V4M7 9l5-5 5 5\"/><path d=\"M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4\"/>", "code": "<path d=\"m8 8-5 4 5 4M16 8l5 4-5 4\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6M12 7.5v.5\"/>", "volume": "<path d=\"M4 9h4l5-4v14l-5-4H4z\"/><path d=\"M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12\"/>", "plus": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"M12 8v8M8 12h8\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>", "moon": "<path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z\"/>", "auto": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3v18a9 9 0 0 0 0-18z\" fill=\"currentColor\" stroke=\"none\"/>", "pen": "<path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/>", "pin": "<path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/>", "image": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"m21 16-5-5-9 9\"/>", "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6\"/>"};
+// a Bengali and an English name side by side on the Bengali site; the English (Wikidata) name alone on any other
+const UI_EN = !!window.LX_UI && window.LX_UI !== "bn";
+const biLabel = (bn, en) => (UI_EN ? en || bn : bn && en && bn !== en ? `${bn} (${en})` : bn || en);
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
 /* =====================================================================
    CONFIG — every Wikidata ID the tool writes lives here.
@@ -18,7 +21,8 @@ const CFG = {
   // Languages written in Bengali script. The item is looked up live by ISO 639-3 code (P220) and the lemma
   // language code is taken from existing Wikidata lexemes of that language; qid/code below are fallbacks.
   languages: [
-    { iso3: "ben", qid: "Q9610", code: "bn", en: "Bengali", bn: "বাংলা" },
+    // the language packs (lib/lang/): English, Bengali
+    ...Object.values(window.LX?.langs || {}).map(l => ({ iso3: l.iso3, qid: l.qid, code: l.code, en: l.en, bn: l.bn, fixedCode: true })),
   ],
   categories: [
     { key: "noun", qid: "Q1084", en: "Noun", bn: "বিশেষ্য", nominal: true },
@@ -28,6 +32,9 @@ const CFG = {
     { key: "adjective", qid: "Q34698", en: "Adjective", bn: "বিশেষণ" },
     { key: "adverb", qid: "Q380057", en: "Adverb", bn: "ক্রিয়াবিশেষণ" },
     { key: "postposition", qid: "Q161873", en: "Postposition", bn: "অনুসর্গ" },
+    { key: "preposition", qid: "Q4833830", en: "Preposition", bn: "পূর্বসর্গ" },
+    { key: "determiner", qid: "Q576271", en: "Determiner", bn: "নির্দেশক" },
+    { key: "article", qid: "Q103184", en: "Article", bn: "আর্টিকেল" },
     { key: "conjunction", qid: "Q36484", en: "Conjunction", bn: "সংযোজক অব্যয়" },
     { key: "interjection", qid: "Q83034", en: "Interjection", bn: "আবেগসূচক অব্যয়" },
     { key: "numeral", qid: "Q63116", en: "Numeral", bn: "সংখ্যাবাচক শব্দ" },
@@ -35,6 +42,7 @@ const CFG = {
     { key: "idiom", qid: "Q184511", en: "Idiom", bn: "বাগধারা" },
     { key: "proverb", qid: "Q35102", en: "Proverb", bn: "প্রবাদ" },
     { key: "prefix", qid: "Q134830", en: "Prefix", bn: "উপসর্গ" },
+    { key: "suffix", qid: "Q102047", en: "Suffix", bn: "প্রত্যয়" },
   ],
   // Grammatical features offered in the quick-add menu (any other item can be searched).
   // Grammatical features. IDs follow the Wikidata Lexeme Forms Bengali templates.
@@ -297,7 +305,9 @@ const newSense = () => ({ _key: keySeq++, gloss: { bn: "", en: "" }, claims: [],
 // sources: a lexeme-wide library of dictionaries/books; each sense cites any number of them (cites[].src = source _key)
 const newSource = (statedIn = "", url = "") => ({ _key: keySeq++, statedIn, url });
 const newCite = src => ({ src, pages: "", statedAs: "" });
-const newDraft = () => ({ lemma: "", language: "Q9610", langCode: "bn", category: "", existingId: null, baserevid: null, orig: null,
+// a new word starts in the lemma language chosen in the header or settings (LX_LANG)
+const startLang = () => CFG.languages.find(l => l.qid === (window.LX_LANG || (() => { try { return localStorage.getItem("reader_lang"); } catch (e) { return ""; } })())) || CFG.languages[0];
+const newDraft = () => ({ lemma: "", language: startLang().qid, langCode: startLang().code, category: "", existingId: null, baserevid: null, orig: null,
   claims: [], _removed: [], forms: [], senses: [], sources: [], _removedForms: [], _removedSenses: [],
   _lookupFor: "", _formHits: [], _baseHits: [], _allowDup: false });
 const formRef = f => f._id || "@F" + f._key;
@@ -804,7 +814,7 @@ async function labelFor(id) {
       const e = await getLexeme(m[1]); const lem = firstVal(e.lemmas);
       if (m[2] === "F") { const f = (e.forms || []).find(x => x.id === id); lab = f ? `${firstVal(f.representations)} (${lem}-এর রূপ)` : "রূপ পাওয়া যায়নি"; }
       else if (m[2] === "S") { const s = (e.senses || []).find(x => x.id === id); lab = s ? `${glossOf(s)} (${lem}-এর অর্থ)` : "অর্থ পাওয়া যায়নি"; }
-      else lab = `${lem} (${e.language === "Q9610" ? "Bengali" : e.language}, ${catBy(e.lexicalCategory)?.en || e.lexicalCategory})`;
+      else lab = `${lem} (${langBy(e.language)?.en || e.language}, ${catBy(e.lexicalCategory)?.en || e.lexicalCategory})`;
     } else if (/^[QP]\d+$/.test(id)) {
       const j = await api(CFG.wd, { action: "wbgetentities", ids: id, props: "labels|descriptions", languages: "en|bn", languagefallback: "1" });
       const e = j.entities[id]; lab = e?.missing !== undefined ? "পাওয়া যায়নি" : [e.labels?.en?.value || e.labels?.bn?.value, e.descriptions?.en?.value].filter(Boolean).join(", ");
@@ -835,7 +845,7 @@ function modeOptions(cur) {
 }
 const resolveOpt = async o => (o ? (o.qid || (o.term ? await resolveTerm(o.term) : "")) : "");
 async function loadPopular() {
-  const lang = /^Q\d+$/.test(draft.language) ? draft.language : "Q9610";
+  const lang = /^Q\d+$/.test(draft.language) ? draft.language : startLang().qid;
   const q = path => `SELECT ?prop (COUNT(?st) AS ?n) WHERE { ?l dct:language wd:${lang} ${path} ?p ?st . ?prop wikibase:claim ?p . } GROUP BY ?prop ORDER BY DESC(?n) LIMIT 25`;
   const run = async (lvl, path) => {
     const r = await fetch(CFG.sparql + "?format=json&query=" + encodeURIComponent(q(path)), { headers: { Accept: "application/sparql-results+json" } });
@@ -918,7 +928,7 @@ function mountPicker(el) {
 }
 
 /* ---------------- render helpers ---------------- */
-const plbi = p => { const bn = PLABEL_BN[p] || WDBN[p], en = PLABEL[p]; return bn && en && bn !== en ? `${bn} (${en})` : bn || en || p; };
+const plbi = p => { const bn = PLABEL_BN[p] || WDBN[p], en = PLABEL[p]; return biLabel(bn, en) || p; };
 const wdUrl = id => {
   id = String(id || "");
   if (/^P\d+$/.test(id)) return `https://www.wikidata.org/wiki/Property:${id}`;
@@ -937,7 +947,7 @@ const tagOf = c => (c._id ? `<span class="tag">উইকি উপাত্ত�
 const VALUE_CHOICES = {
   P5185: [["Q499327", "পুংলিঙ্গ (masculine)"], ["Q1775415", "স্ত্রীলিঙ্গ (feminine)"], ["Q1775461", "ক্লীবলিঙ্গ (neuter)"], ["Q1305037", "উভলিঙ্গ (common)"]],
   P11053: [["Q21714344", "উত্তম পুরুষ (first person)"], ["Q51929049", "মধ্যম পুরুষ (second person)"], ["Q56650487", "সাধারণ মধ্যম পুরুষ"], ["Q56650485", "তুচ্ছার্থ মধ্যম পুরুষ"], ["Q56650512", "সম্ভ্রমার্থ রূপ (polite)"], ["Q51929074", "প্রথম পুরুষ (third person)"]],
-  P5713: Object.values(CFG.features).map(x => [x.qid, `${x.bn} (${x.en})`]),
+  P5713: Object.values(CFG.features).map(x => [x.qid, biLabel(x.bn, x.en)]),
 };
 const NUMBER_CHOICES = [["Q110786", "একবচন (singular)"], ["Q146786", "বহুবচন (plural)"], ["Q110022", "দ্বিবচন (dual)"]];
 const freeEntry = new Set();
@@ -1015,7 +1025,7 @@ async function searchCommonsAudio(word) {
   }
   const stem = t => nfc(t.replace(/\.[^.]+$/, "").replace(/_/g, " "));
   const score = t => { const b = stem(t); if (b === w || b === "Bn-" + w || b.endsWith("-" + w)) return 3; if (b.split(/[-_ ()]+/).includes(w)) return 2; return b.includes(w) ? 1 : 0; };
-  return titles.map(t => ({ title: t, score: score(t), ll: /^LL-Q9610/.test(t) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 8);
+  return titles.map(t => ({ title: t, score: score(t), ll: t.startsWith(`LL-${draft.language}`) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 8);
 }
 async function findAudioFor(hp, sec, word) {
   const k = audioKey(hp); audioFinds[k] = { loading: true, word: nfc(word) }; rerender(sec);
@@ -1133,7 +1143,7 @@ function updateAudioBadges() {
 function featureEditor(i) {
   const f = draft.forms[i];
   return `<div class="chips">${f.features.map((q, j) => `<span class="chip fchip" data-q="${esc(q)}">${esc(FKEY[q] ? CFG.features[FKEY[q]].bn : q)} ${wdLink(q, "↗")}<button data-act="removeFeature" data-i="${i}" data-j="${j}" aria-label="বৈশিষ্ট্য সরান">×</button></span>`).join("")}
-    <select class="mini" data-hook="featAdd" data-i="${i}" aria-label="ব্যাকরণগত বৈশিষ্ট্য যোগ করুন"><option value="">+ বৈশিষ্ট্য</option>${opts(Object.values(CFG.features).filter(x => !f.features.includes(x.qid)).map(x => [x.qid, `${x.bn} (${x.en})`]), "")}<option value="__other">অন্য… (খুঁজুন)</option></select></div>
+    <select class="mini" data-hook="featAdd" data-i="${i}" aria-label="ব্যাকরণগত বৈশিষ্ট্য যোগ করুন"><option value="">+ বৈশিষ্ট্য</option>${opts(Object.values(CFG.features).filter(x => !f.features.includes(x.qid)).map(x => [x.qid, biLabel(x.bn, x.en)]), "")}<option value="__other">অন্য… (খুঁজুন)</option></select></div>
     ${f._featSearch ? pk(`forms.${i}._newFeat`, "", { kind: "item", ph: "বৈশিষ্ট্য খুঁজুন", onpick: "feat" }) : ""}`;
 }
 PICK.feat = (path, v) => { const i = +path.split(".")[1]; const f = draft.forms[i]; if (v && !f.features.includes(v)) f.features.push(v); f._newFeat = ""; f._featSearch = false; rerender("forms"); };
@@ -1370,8 +1380,8 @@ async function loadSuggestions() {
 const DICT_SEEDS = ["সংসদ বাংলা অভিধান", "Samsad Bengali-English Dictionary", "বাংলা একাডেমি ব্যবহারিক বাংলা অভিধান", "বাংলা একাডেমি আধুনিক বাংলা অভিধান", "চলন্তিকা", "বঙ্গীয় শব্দকোষ", "বাঙ্গালা ভাষার অভিধান"];
 async function loadDictionaries() {
   const sp = async q => { const r = await fetch(CFG.sparql + "?format=json&query=" + encodeURIComponent(q), { headers: { Accept: "application/sparql-results+json" } }); return (await r.json()).results.bindings; };
-  const used = await sp(`SELECT ?d (COUNT(*) AS ?n) WHERE { ?l dct:language wd:Q9610 . { ?l p:P1343/ps:P1343 ?d } UNION { ?l ontolex:sense/p:P1343/ps:P1343 ?d } } GROUP BY ?d ORDER BY DESC(?n) LIMIT 25`).catch(() => []);
-  const bnDicts = await sp(`SELECT DISTINCT ?d WHERE { ?d wdt:P31/wdt:P279* wd:Q23622 ; wdt:P407 wd:Q9610 . } LIMIT 40`).catch(() => []);
+  const used = await sp(`SELECT ?d (COUNT(*) AS ?n) WHERE { ?l dct:language wd:${draft.language || "Q9610"} . { ?l p:P1343/ps:P1343 ?d } UNION { ?l ontolex:sense/p:P1343/ps:P1343 ?d } } GROUP BY ?d ORDER BY DESC(?n) LIMIT 25`).catch(() => []);
+  const bnDicts = await sp(`SELECT DISTINCT ?d WHERE { ?d wdt:P31/wdt:P279* wd:Q23622 ; wdt:P407 wd:${draft.language || "Q9610"} . } LIMIT 40`).catch(() => []);
   const seeds = await Promise.all(DICT_SEEDS.map(async t => {
     try { const j = await api(CFG.wd, { action: "wbsearchentities", type: "item", search: t, language: /[\u0980-\u09FF]/.test(t) ? "bn" : "en", uselang: "en", limit: 5 });
       return j.search.find(r => /dictionar|অভিধান|শব্দকোষ|lexicon/i.test((r.description || "") + " " + (r.label || "")))?.id || ""; } catch (e) { return ""; }
@@ -1379,7 +1389,7 @@ async function loadDictionaries() {
   const ids = [...new Set([...used.map(b => b.d.value.split("/").pop()), ...seeds, ...bnDicts.map(b => b.d.value.split("/").pop())].filter(id => /^Q\d+$/.test(id)))].slice(0, 50);
   if (!ids.length) return;
   const j = await api(CFG.wd, { action: "wbgetentities", ids: ids.join("|"), props: "labels", languages: "bn|en" });
-  VALUE_CHOICES.P1343 = ids.map(id => { const e = j.entities[id]; const bn = e?.labels?.bn?.value, en = e?.labels?.en?.value; return [id, bn && en && bn !== en ? `${bn} (${en})` : bn || en || id]; });
+  VALUE_CHOICES.P1343 = ids.map(id => { const e = j.entities[id]; const bn = e?.labels?.bn?.value, en = e?.labels?.en?.value; return [id, bn && en && biLabel(bn, en) || id]; });
 }
 
 /* ---------------- etymology ↔ senses ----------------
@@ -1416,7 +1426,7 @@ function uncoveredSummary() {
   scan("Lexeme", draft, "lexeme"); draft.forms.forEach(f => scan(f._id || "form", f, "form")); draft.senses.forEach(s => scan(s._id || "sense", s, "sense"));
   return out;
 }
-const SUMMARY_PREFIX = `${window.LX_SITE?.siteName || "লেক্সিম.বাংলা"}: `; // edit summaries carry the site's (admin-set) name
+const SUMMARY_PREFIX = `${window.LX_SITE?.siteName || "Lexeme"}: `; // edit summaries carry the site's (admin-set) name
 const autoSummary = () => (draft.existingId ? `“${nfc(draft.lemma)}” (${draft.existingId}) হালনাগাদ` : `নতুন লেক্সিম “${nfc(draft.lemma)}”`);
 const editSummary = () => SUMMARY_PREFIX + (nfc($("#summary").value) || autoSummary());
 const issueRow = (cls, m, loc) => `<div class="msg ${cls} issue"><span>${esc(m)}</span>${loc ? `<button class="btn small ghost" data-act="fixAt" data-loc="${esc(JSON.stringify(loc))}">ঠিক করুন</button>` : ""}</div>`;
@@ -1458,7 +1468,7 @@ function renderPreview() {
   const val = (v, p) => { const ch = VALUE_CHOICES[p]?.find(([q]) => q === v); return ch ? `${esc(ch[1])} ${wdLink(v, "↗")}` : typeof v === "string" && wdUrl(v) ? wdLink(v, v) : esc(fmtValue(v)); };
   $("#preview").innerHTML = `
     <p class="pv-lemma" lang="bn">${esc(nfc(d.lemma)) || '<span class="muted">শব্দ</span>'} <button class="pvb" data-act="pvHero" data-f="lemma" title="শব্দ বদলান" aria-label="শব্দ বদলান">✎</button></p>
-    <p class="pv-meta">${esc(lang ? `${lang.bn} (${lang.en})` : d.language)}, ${cat ? esc(`${cat.bn} (${cat.en})`) : d.category ? esc(d.category) : '<span class="muted">শব্দশ্রেণি বাছা হয়নি</span>'}${d.existingId ? `; ${wdLink(d.existingId)}` : "; নতুন লেক্সিম"} <button class="pvb" data-act="pvHero" data-f="cat" title="ভাষা বা শব্দশ্রেণি বদলান" aria-label="শব্দশ্রেণি বদলান">✎</button></p>
+    <p class="pv-meta">${esc(lang ? biLabel(lang.bn, lang.en) : d.language)}, ${cat ? esc(biLabel(cat.bn, cat.en)) : d.category ? esc(d.category) : '<span class="muted">শব্দশ্রেণি বাছা হয়নি</span>'}${d.existingId ? `; ${wdLink(d.existingId)}` : "; নতুন লেক্সিম"} <button class="pvb" data-act="pvHero" data-f="cat" title="ভাষা বা শব্দশ্রেণি বদলান" aria-label="শব্দশ্রেণি বদলান">✎</button></p>
     ${d.orig?.otherLemmas?.length ? `<p class="hint">অন্যান্য বানান: ${d.orig.otherLemmas.map(l => `${esc(l.value)} (${l.language})`).join(", ")}</p>` : ""}
     ${st.length ? `<h4>বিবৃতি</h4><ul class="pv-list">${st.map(([c, i]) => `<li><span><span class="muted">${esc(plbi(c.prop))}:</span> <span lang="bn">${val(c.value, c.prop)}</span></span>${btns("claim", i, plbi(c.prop))}</li>`).join("")}</ul>` : ""}
     <h4>অর্থ</h4>${d.senses.length ? `<ol class="pv-list">${d.senses.map((s, i) => `<li><span lang="bn">${esc(senseSummary(s))}${s.gloss.bn && s.gloss.en ? `; ${esc(s.gloss.en)}` : ""}</span>${btns("sense", i, "অর্থ " + toBn(i + 1))}</li>`).join("")}</ol>` : '<p class="muted">এখনো নেই।</p>'}
@@ -1474,9 +1484,9 @@ function rerender(names) { String(names).split(",").forEach(n => RENDER[n.trim()
 function mountAll(sel) { $$(".pkw", $(sel)).forEach(mountPicker); }
 function renderHero() {
   $("#lemma").value = draft.lemma; $("#lang-q").value = draft.language; $("#lang-code").value = draft.langCode;
-  $("#lang-preset").innerHTML = CFG.languages.map(l => `<option value="${l.iso3}"${l.qid && l.qid === draft.language ? " selected" : ""}${l.qid ? "" : " disabled"}>${l.bn} (${l.en})${l.qid ? "" : " — খোঁজা হচ্ছে…"}</option>`).join("")
+  $("#lang-preset").innerHTML = CFG.languages.map(l => `<option value="${l.iso3}"${l.qid && l.qid === draft.language ? " selected" : ""}${l.qid ? "" : " disabled"}>${biLabel(l.bn, l.en)}${l.qid ? "" : " — খোঁজা হচ্ছে…"}</option>`).join("")
     + (draft.language && !langBy(draft.language) ? `<option selected>${esc(draft.language)}</option>` : "");
-  $("#cat").innerHTML = `<option value=""${draft.category ? "" : " selected"}>শব্দশ্রেণি বাছুন…</option>` + CFG.categories.map(c => `<option value="${c.qid}"${c.qid === draft.category ? " selected" : ""}>${c.bn} (${c.en})</option>`).join("") + (!draft.category || catBy(draft.category) ? "" : `<option value="${esc(draft.category)}" selected>${esc(draft.category)}</option>`);
+  $("#cat").innerHTML = `<option value=""${draft.category ? "" : " selected"}>শব্দশ্রেণি বাছুন…</option>` + CFG.categories.map(c => `<option value="${c.qid}"${c.qid === draft.category ? " selected" : ""}>${biLabel(c.bn, c.en)}</option>`).join("") + (!draft.category || catBy(draft.category) ? "" : `<option value="${esc(draft.category)}" selected>${esc(draft.category)}</option>`);
   $("#cat").classList.toggle("need", !draft.category);
 }
 function renderAll() { renderHero(); renderLexeme(); renderForms(); renderSenses(); renderPreview(); renderReview(); }
@@ -1491,7 +1501,7 @@ const SUFFIXES = [["গুলোতে", ["plural", "locative"]], ["গুলি
 async function findFormHits(q, lang, lc) {
   const hits = new Map();
   await Promise.all([
-    api(CFG.wd, { action: "wbsearchentities", type: "form", search: q, language: "bn", uselang: "en", limit: 20 })
+    api(CFG.wd, { action: "wbsearchentities", type: "form", search: q, language: draft.langCode || "en", uselang: "en", limit: 20 })
       .then(j => j.search.forEach(r => { if (nfc(r.label || r.match?.text) === q) hits.set(r.id, r.id.split("-")[0]); })).catch(() => {}),
     // every form with this exact spelling: from the server's word index (instant); SPARQL only when that is not available
     (async () => {
@@ -1517,7 +1527,7 @@ async function findBaseHits(q, lang, exclude) {
   const out = [];
   await Promise.all(cands.slice(0, 5).map(async c => {
     try {
-      const j = await api(CFG.wd, { action: "wbsearchentities", type: "lexeme", search: c.base, language: "bn", uselang: "en", limit: 10 });
+      const j = await api(CFG.wd, { action: "wbsearchentities", type: "lexeme", search: c.base, language: draft.langCode || "en", uselang: "en", limit: 10 });
       const ids = j.search.filter(r => nfc(r.label) === c.base).map(r => r.id); if (!ids.length) return;
       const g = await api(CFG.wd, { action: "wbgetentities", ids: ids.join("|") });
       for (const e of Object.values(g.entities)) {
@@ -1542,7 +1552,7 @@ async function lookup(auto = false) {
   box.innerHTML = `<div class="msg">উইকি উপাত্তের লেক্সিম ও রূপে “${esc(q)}” খোঁজা হচ্ছে…</div>`;
   try {
     const [j, formHits] = await Promise.all([
-      api(CFG.wd, { action: "wbsearchentities", type: "lexeme", search: q, language: "bn", uselang: "en", limit: 25 }),
+      api(CFG.wd, { action: "wbsearchentities", type: "lexeme", search: q, language: draft.langCode || "en", uselang: "en", limit: 25 }),
       findFormHits(q, draft.language, draft.langCode || "bn").catch(() => []),
     ]);
     if (seq !== lookupSeq) return;
@@ -1912,7 +1922,7 @@ async function resolveLanguages() {
     } catch (e) {}
     if (!l.code) l.code = `mis-x-${l.qid}`; // no lexemes yet and no Wikimedia code: private-use tag on “mis”
   }));
-  const cur = CFG.languages.find(l => l.iso3 === "ben"); if (draft.language === "Q9610" && cur) draft.langCode = cur.code || "bn";
+  const cur = langBy(draft.language); if (cur?.code) draft.langCode = cur.code;
   renderHero();
 }
 $("#cat").addEventListener("change", () => { $("#cat").classList.toggle("need", !draft.category); }); // the word was already looked up while typing; the class alone needs no new search
@@ -1987,7 +1997,7 @@ const catFromAny = v => { v = (v || "").trim(); if (/^Q\d+$/.test(v)) return v; 
 const featFromAny = x => { x = x.trim(); return CFG.features[x]?.qid || x; };
 function rowToDraft(r) {
   const d = newDraft();
-  d.lemma = nfc(r.lemma); d.langCode = r.lang_code || "bn"; d.language = r.language || CFG.languages.find(l => l.code === d.langCode)?.qid || "Q9610";
+  d.lemma = nfc(r.lemma); d.langCode = r.lang_code || startLang().code; d.language = r.language || CFG.languages.find(l => l.code === d.langCode)?.qid || startLang().qid;
   if (!r.lang_code) d.langCode = langBy(d.language)?.code || d.langCode;
   d.category = catFromAny(r.category); d.existingId = r.existing_id || null;
   const an = (r.animacy || "").toLowerCase(); const aq = CFG.qualities[an] || (/^Q\d+$/.test(r.animacy || "") ? r.animacy : "");
@@ -2086,7 +2096,7 @@ document.addEventListener("input", e => {
 Object.assign(ACTS, {
   gridSort: ds => { const j = +ds.j; if (grid.sort === j) grid.dir = -grid.dir; else { grid.sort = j; grid.dir = 1; } renderGrid(); },
   gridDel: ds => { grid.rows.splice(+ds.r, 1); $("#bulk-text").value = toCSV(); bulkEdited(); renderGrid(); },
-  gridAdd: () => { if (grid.json) return; if (!grid.cols.length) gridFromText(); grid.rows.push(grid.cols.map(c => (c === "lang_code" ? "bn" : c === "language" ? "Q9610" : ""))); grid.q = ""; $("#bulk-q").value = ""; $("#bulk-text").value = toCSV(); renderGrid(); const last = $$("#bulk-grid tbody tr").pop(); last?.querySelector("input")?.focus(); },
+  gridAdd: () => { if (grid.json) return; if (!grid.cols.length) gridFromText(); grid.rows.push(grid.cols.map(c => (c === "lang_code" ? startLang().code : c === "language" ? startLang().qid : ""))); grid.q = ""; $("#bulk-q").value = ""; $("#bulk-text").value = toCSV(); renderGrid(); const last = $$("#bulk-grid tbody tr").pop(); last?.querySelector("input")?.focus(); },
 });
 $("#bv-table").addEventListener("click", () => setBulkView("table"));
 $("#bv-text").addEventListener("click", () => setBulkView("text"));
@@ -2115,7 +2125,7 @@ async function bulkValidate() {
       try {
         const fh = await findFormHits(d.lemma, d.language, d.langCode || "bn").catch(() => []);
         fh.forEach(h => bulk.results[i].errors.push(`“${d.lemma}” ইতিমধ্যে ${h.lexeme} (${h.lemma})-এর রূপ ${h.form}। নতুন লেক্সিম না বানিয়ে সেখানে যোগ করুন।`));
-        const j = await api(CFG.wd, { action: "wbsearchentities", type: "lexeme", search: d.lemma, language: "bn", uselang: "en", limit: 10 });
+        const j = await api(CFG.wd, { action: "wbsearchentities", type: "lexeme", search: d.lemma, language: d.langCode || "en", uselang: "en", limit: 10 });
         const exact = j.search.filter(r => nfc(r.label) === d.lemma).map(r => r.id);
         if (exact.length) {
           const f = await api(CFG.wd, { action: "wbgetentities", ids: exact.join("|") });

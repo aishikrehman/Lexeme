@@ -17,6 +17,23 @@ function cleanUrl(href) {
   const rest = q.toString();
   return path + (rest ? "?" + rest : "") + hash;
 }
+// Site language and lemma language (see server.js): a cookie the server reads, and the account's settings when
+// logged in (sent with keepalive, so it arrives even though the page reloads at once).
+const getDictQ = () => { if (window.LX_LANG) return window.LX_LANG; try { return localStorage.getItem("reader_lang") || "Q1860"; } catch (e) { return "Q1860"; } };
+const LXLang = {
+  save(pref, cookie, code) {
+    document.cookie = `${cookie}=${code}; path=/; max-age=31536000; samesite=lax`;
+    if (window.LX_USER) fetch("/store/prefs", { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [pref]: code }) }).catch(() => {});
+  },
+  setUi(code) { this.save("lang", "lx_lang", code); location.reload(); },
+  // q: a language item (Q1860) or code (en); reload: show the page again in that language
+  setDict(q, reload) {
+    const p = Object.values(window.LX?.langs || {}).find(l => l.qid === q || l.code === q); if (!p) return;
+    try { localStorage.setItem("reader_lang", p.qid); } catch (e) {}
+    window.LX_LANG = p.qid; this.save("dict", "lx_dict", p.code);
+    if (reload) location.reload();
+  },
+};
 (function () {
   if (window.LX_NODE) {
     // Rewrite every link and form on the page, including ones added later by scripts.
@@ -40,13 +57,15 @@ function cleanUrl(href) {
   // Menu: অভিধান · তালিকা ▾ · লেক্সিম ▾ · লিব্রে স্টুডিও
   const chev = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
   // tool names can be changed by the site admin (/admin → সাইটের সেটিংস)
-  const S = Object.assign({ siteName: "লেক্সিম.বাংলা", studioName: "লিব্রে স্টুডিও", wizardName: "লেক্সিম উইজার্ড", bulkName: "একসঙ্গে অনেক", lexinaryName: "লেক্সিনারি উইজার্ড" }, window.LX_SITE || {});
+  const S = Object.assign({ siteName: "Lexeme", studioName: "লিব্রে স্টুডিও", wizardName: "লেক্সিম উইজার্ড", bulkName: "একসঙ্গে অনেক", lexinaryName: "লেক্সিনারি উইজার্ড" }, window.LX_SITE || {});
+  // the dictionary language being read (its word classes in the menu): the reader's choice, else the site language
+  const LANG = Object.values(window.LX?.langs || {}).find(l => l.qid === getDictQ())?.code || "en";
   const MENU = [
     ["অভিধান", "index.html", "index"],
     ["তালিকা", [["browse.html", "সব শব্দ", "browse", "বর্ণানুক্রমে, পাতায় পাতায়"], ["collection.html?cat=idiom", "বাগধারা", "collection-idiom", "অর্থসহ সংকলন"], ["collection.html?cat=proverb", "প্রবাদ-প্রবচন", "collection-proverb", "লোকমুখের কথা"],
-      ...[["noun", "বিশেষ্য"], ["proper_noun", "নামবাচক বিশেষ্য"], ["pronoun", "সর্বনাম"], ["verb", "ক্রিয়া"], ["adjective", "বিশেষণ"], ["adverb", "ক্রিয়াবিশেষণ"], ["postposition", "অনুসর্গ"], ["conjunction", "সংযোজক অব্যয়"], ["interjection", "আবেগসূচক অব্যয়"], ["numeral", "সংখ্যাবাচক শব্দ"], ["phrase", "বাক্যাংশ"], ["prefix", "উপসর্গ"]]
-        .map(([k, t]) => [`browse.html?cat=${k}`, t, `browse-${k}`])], "grid"],
-    ["লেক্সিম", [["wizard.html", S.wizardName, "wizard", "একটি শব্দ যোগ বা সম্পাদনা"], ["wizard.html?mode=bulk", S.bulkName, "bulk", "স্প্রেডশিটে অনেক শব্দ"], ...(window.LX_PREFS?.wikt === false ? [] : [["lexinary.html", S.lexinaryName, "lexinary", "লেক্সিম থেকে উইকিঅভিধানের ভুক্তি"]])]],
+      ...[["noun", "বিশেষ্য"], ["proper_noun", "নামবাচক বিশেষ্য"], ["pronoun", "সর্বনাম"], ["verb", "ক্রিয়া"], ["adjective", "বিশেষণ"], ["adverb", "ক্রিয়াবিশেষণ"], ["postposition", "অনুসর্গ", "bn"], ["preposition", "পূর্বসর্গ", "en"], ["determiner", "নির্দেশক", "en"], ["article", "আর্টিকেল", "en"], ["conjunction", "সংযোজক অব্যয়"], ["interjection", "আবেগসূচক অব্যয়"], ["numeral", "সংখ্যাবাচক শব্দ"], ["phrase", "বাক্যাংশ"], ["prefix", "উপসর্গ"], ["suffix", "প্রত্যয়"]]
+        .filter(([, , only]) => !only || only === LANG).map(([k, t]) => [`browse.html?cat=${k}`, t, `browse-${k}`])], "grid"],
+    ["লেক্সিম", [["wizard.html", S.wizardName, "wizard", "একটি শব্দ যোগ বা সম্পাদনা"], ["wizard.html?mode=bulk", S.bulkName, "bulk", "স্প্রেডশিটে অনেক শব্দ"], ...(window.LX_PREFS?.wikt === false || getDictQ() !== "Q9610" ? [] : [["lexinary.html", S.lexinaryName, "lexinary", "লেক্সিম থেকে উইকিঅভিধানের ভুক্তি"]])]],
     [S.studioName, "sound.html", "sound"],
   ];
   const cur = k => (k === pageKey ? ' aria-current="page"' : "");
@@ -69,7 +88,7 @@ function cleanUrl(href) {
   let user = ""; try { user = sessionStorage.getItem("wd_token") ? sessionStorage.getItem("wd_user") || "" : ""; } catch (e) {}
   const nav = document.createElement("nav");
   nav.className = "sitenav"; nav.setAttribute("aria-label", "সাইটের পাতা");
-  nav.innerHTML = `<div class="sn-in"><a class="logo" href="${cleanUrl("index.html")}"><img class="logo-img" src="/LexemBangla.svg" alt="" width="46" height="32"><span>${S.siteName === "লেক্সিম.বাংলা" ? "লেক্সিম<b>.</b>বাংলা" : S.siteName.replace(/[<>&"]/g, "")}</span></a><button type="button" class="sn-burger" aria-label="মেনু" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="sn-links">${menuHtml}</span>
+  nav.innerHTML = `<div class="sn-in"><a class="logo" href="${cleanUrl("index.html")}"><img class="logo-img" src="/LexemBangla.svg" alt="" width="46" height="32"><span>${S.siteName === "Lexeme" ? "Lexeme" : S.siteName.replace(/[<>&"]/g, "")}</span></a><button type="button" class="sn-burger" aria-label="মেনু" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="sn-links">${menuHtml}</span>
     <span class="nav-acct" id="nav-acct"><a class="nl-btn" href="${cleanUrl("search.html")}"${page === "search" ? ' aria-current="page"' : ""}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>অনুসন্ধান</span></a><button type="button" class="login-btn${user ? " on" : ""}" id="login-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span${user ? ` title="${user.replace(/[<>&"]/g, "")}"` : ""}>${user ? user.replace(/[<>&"]/g, "") : "লগ ইন"}</span></button></span></div>`;
   document.body.prepend(nav);
   // the admin's notice, above every page (closable for this visit)
@@ -100,6 +119,18 @@ function cleanUrl(href) {
     tb.title = `রং: ${label} (বদলাতে চাপুন)`; tb.setAttribute("aria-label", tb.title); tb.dataset.t = t;
     try { localStorage.setItem("theme", t); } catch (e) {}
   };
+  // Two language controls: the lemma language (whose words to read and edit) and the site language (English ⇄ বাংলা).
+  if (window.LX_NODE) {
+    const packs = Object.values(window.LX?.langs || {}), cur = packs.find(l => l.qid === getDictQ());
+    const dp = document.createElement("label"); dp.className = "dict-pick"; dp.title = "লেমার ভাষা — কোন ভাষার শব্দ পড়বেন ও সম্পাদনা করবেন";
+    dp.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/></svg><select aria-label="লেমার ভাষা" translate="no">${packs.map(l => `<option value="${l.qid}"${l === cur ? " selected" : ""}>${l.native}</option>`).join("")}</select>`;
+    dp.querySelector("select").addEventListener("change", e => LXLang.setDict(e.target.value, true));
+    const next = window.LX_UI === "bn" ? ["en", "English"] : ["bn", "বাংলা"];
+    const lb = document.createElement("button"); lb.type = "button"; lb.className = "lang-btn"; lb.setAttribute("translate", "no");
+    lb.textContent = next[1]; lb.lang = next[0]; lb.title = next[0] === "bn" ? "সাইট বাংলায় দেখুন" : "Site in English";
+    lb.addEventListener("click", () => LXLang.setUi(next[0]));
+    nav.querySelector(".sn-in").insertBefore(dp, tb); nav.querySelector(".sn-in").insertBefore(lb, tb);
+  }
   tb.addEventListener("click", () => { const i = THEMES.findIndex(x => x[0] === (tb.dataset.t || "auto")); applyTheme(THEMES[(i + 1) % 3][0]); });
   applyTheme((() => { try { return localStorage.getItem("theme") || "auto"; } catch (e) { return "auto"; } })());
   // The login button is handled by auth.js on every page (straight to Wikimedia).

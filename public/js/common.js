@@ -3,7 +3,8 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const toBn = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+// numbers in the site language's digits (Bengali digits only on the Bengali site)
+const toBn = n => (window.LX_UI && window.LX_UI !== "bn" ? String(n) : String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]));
 const ICON = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   plus: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>', branch: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10"/><path d="M18 9c0 5-6 4-11.5 8.5"/>',
@@ -31,6 +32,14 @@ function localApi(url) {
 }
 // Session cache (10 min) for read endpoints; `fresh=1` bypasses it, random never caches.
 const CACHE_MS = 10 * 60e3;
+// English site: every Wikidata label in an answer (word classes, languages, properties, derivation modes …) is
+// shown in English, straight from Wikidata — no translation of our own needed.
+const UI_EN = !!window.LX_UI && window.LX_UI !== "bn";
+function enLabels(v) {
+  const fix = labels => { for (const x of Object.values(labels || {})) if (x && x.en) { x.label = x.en; if (x.enDesc) x.desc = x.enDesc; } };
+  if (v && typeof v === "object") { if (v.labels) fix(v.labels); for (const k of Object.keys(v)) if (v[k] && typeof v[k] === "object" && v[k].labels) fix(v[k].labels); }
+  return v;
+}
 async function getJSON(url, { cache = !/\/api\/(random|config)|fresh=1/.test(url) } = {}) {
   const key = "lxc:" + url;
   if (cache) { const c = ss.get(key); if (c && c.t > Date.now() - CACHE_MS) return c.v; }
@@ -46,7 +55,7 @@ async function getJSON(url, { cache = !/\/api\/(random|config)|fresh=1/.test(url
   }
   if (v === undefined) v = await localApi(url);
   if (cache) ss.set(key, { t: Date.now(), v });
-  return v;
+  return UI_EN ? enLabels(v) : v;
 }
 // Forget every cached response about a lexeme (after it was edited).
 function dropCache(id) { try { Object.keys(sessionStorage).filter(k => k.startsWith("lxc:") && k.includes(id)).forEach(k => sessionStorage.removeItem(k)); } catch (e) {} }
@@ -55,13 +64,14 @@ const params = () => Object.fromEntries(new URLSearchParams(location.search));
 
 /* config + language preference */
 let SITE = { languages: [], categories: [], plabelBn: {} };
-const configReady = getJSON("/api/config").then(c => (SITE = c)).then(c => { if (c.languages?.length && !c.languages.some(l => l.qid === getLang())) setLang("Q9610"); return c; }).catch(() => SITE);
+const configReady = getJSON("/api/config").then(c => (SITE = c)).then(c => { if (c.languages?.length && !c.languages.some(l => l.qid === getLang())) setLang((c.languages.find(l => l.code === c.defaultLang) || c.languages[0]).qid); return c; }).catch(() => SITE);
 // Without the Node server, load the local word index of the reading language (from IndexedDB, or build it once).
 configReady.then(() => { if (serverOk === false && window.LX?.index) LX.index.get(getLang()); });
 // Which dictionary to show — "both", "wd" (Wikidata lexemes) or "wikt" (bn.wiktionary) — one choice for the whole
 // site (home, search, word list). Kept in this browser and, logged in, on the server (it arrives as LX_SOURCE).
 // Wiktionary switched off in the user's settings: only Wikidata everywhere
-const WIKT_ON = window.LX_PREFS?.wikt !== false;
+// (and only Bengali has a Wiktionary here: other lemma languages read Wikidata only)
+const WIKT_ON = window.LX_PREFS?.wikt !== false && getDictQ() === "Q9610";
 const getSource = () => { if (!WIKT_ON) return "wd"; try { return window.LX_SOURCE || localStorage.getItem("lx_source") || "wd"; } catch (e) { return window.LX_SOURCE || "wd"; } }; // default: Wikidata only
 function setSource(v) {
   if (!/^(both|wd|wikt)$/.test(v) || v === getSource()) return; window.LX_SOURCE = v;
@@ -92,7 +102,7 @@ function exportRows(rows, f, name) {
   const cols = ["শব্দ", "শব্দশ্রেণি", "অর্থ", "আইডি", "উৎস", "লিংক"], file = `${(name || "তালিকা").replace(/[\\/:*?"<>|“”]+/g, "").replace(/\s+/g, " ").trim().slice(0, 80)}-${new Date().toISOString().slice(0, 10)}`;
   if (f === "print") {
     const w = window.open("", "_blank"); if (!w) return;
-    w.document.write(`<!doctype html><html lang="bn"><meta charset="utf-8"><title>${esc(name)}</title><style>body{font:14px/1.5 "Noto Serif Bengali",serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f1f3f8}</style><h1 style="font-size:20px">${esc(name)}</h1><p>${toBn(rows.length)}টি শব্দ · ${esc(location.host)}</p><table><thead><tr><th>#</th>${cols.slice(0, 5).map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) => `<tr><td>${toBn(i + 1)}</td>${cols.slice(0, 5).map(c => `<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+    w.document.write(`<!doctype html><html lang="bn"><meta charset="utf-8"><title>${esc(name)}</title><style>body{font:14px/1.5 "Google Sans","Noto Serif Bengali",serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f1f3f8}</style><h1 style="font-size:20px">${esc(name)}</h1><p>${toBn(rows.length)}টি শব্দ · ${esc(location.host)}</p><table><thead><tr><th>#</th>${cols.slice(0, 5).map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) => `<tr><td>${toBn(i + 1)}</td>${cols.slice(0, 5).map(c => `<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
     w.document.close(); setTimeout(() => w.print(), 300); return;
   }
   const cell = (v, sep) => { v = String(v ?? ""); return sep === "," ? (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v) : v.replace(/[\t\n]/g, " "); };
@@ -115,10 +125,18 @@ function mergedRows(wdList, labels, wkList, startNum = 1) {
   let n = startNum;
   return [...map.values()].sort((a, b) => a.lemma.localeCompare(b.lemma, "bn")).map(g => !g.wd.length ? wiktRow(g.wk, n++)
     : g.wd.map(s => `<div class="dent-grp">${rowItem(s, labels, n++)}${g.wk ? `<a class="wk-also" href="${wiktUrl(g.wk.title)}" target="_blank" rel="noopener" title="একই শব্দ বাংলা উইকিঅভিধানেও আছে">উইকিঅভিধানেও ↗</a>` : ""}</div>`).join("")).join("");
-}const getLang = () => { try { return localStorage.getItem("reader_lang") || "Q9610"; } catch (e) { return "Q9610"; } };
-const setLang = q => { try { localStorage.setItem("reader_lang", q); } catch (e) {} };
-function catLabel(qid, labels = {}) { const c = SITE.categories.find(x => x.qid === qid); return c ? c.bn : labels[qid]?.label || qid || ""; }
-function langLabel(qid, labels = {}) { const l = SITE.languages.find(x => x.qid === qid); return l ? l.bn : labels[qid]?.label || qid || ""; }
+}
+// The lemma language: whose lexemes the dictionary, the lists and the wizard work with — separate from the site
+// (interface) language. Behind the server it arrives as LX_LANG (account setting or the lx_dict cookie).
+const getLang = () => { if (window.LX_LANG) return window.LX_LANG; try { return localStorage.getItem("reader_lang") || "Q1860"; } catch (e) { return "Q1860"; } };
+const setLang = q => LXLang.setDict(q);
+// names in the site language
+const uiName = o => (window.LX_UI && window.LX_UI !== "bn" ? o.en : o.bn);
+// Wikidata's label first on the English site; the curated Bengali names in config.js on the Bengali one
+function catLabel(qid, labels = {}) { const c = SITE.categories.find(x => x.qid === qid); return (UI_EN && labels[qid]?.en) || (c ? uiName(c) : labels[qid]?.label || qid || ""); }
+function langLabel(qid, labels = {}) { const l = SITE.languages.find(x => x.qid === qid); return (UI_EN && labels[qid]?.en) || (l ? uiName(l) : labels[qid]?.label || qid || ""); }
+// this language's letters (browse by letter)
+const lettersOf = q => (SITE.languages.find(l => l.qid === q) || Object.values(window.LX?.langs || {}).find(l => l.qid === q))?.letters || [];
 function langColor(qid) { let h = 0; for (const c of String(qid)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 55% 42%)`; }
 const langBadge = (qid, labels) => `<span class="lang-badge" style="background:${langColor(qid)}">${esc(langLabel(qid, labels))}</span>`;
 // Behind the Node server links are clean (/word/L123); opened as plain files they fall back to ?id=.
@@ -130,7 +148,7 @@ const hitUrl = s => (s.formId ? `${wordUrl(s.id)}#${s.formId}` : wordUrl(s.id));
 
 // The header (navigation, অনুসন্ধান, login, light/dark) is built by sitenav.js — the same on every page.
 // The footer comes from the server (lib/footer.js); this short one is only for pages opened as plain files.
-function initChrome() { if (window.LX_NODE || document.querySelector(".site-foot")) return; document.body.insertAdjacentHTML("beforeend", `<footer class="footer"><div class="wrap"><span><b>লেক্সিম.বাংলা</b> · তথ্য: <a href="https://www.wikidata.org/wiki/Wikidata:Lexicographical_data" target="_blank" rel="noopener">উইকি উপাত্ত লেক্সিম</a> (CC0)</span><span>নির্মাতা: <a href="https://www.wikidata.org/wiki/User:Aishik_Rehman" target="_blank" rel="noopener">ঐশিক রেহমান (User:Aishik Rehman)</a></span></div></footer>`);
+function initChrome() { if (window.LX_NODE || document.querySelector(".site-foot")) return; document.body.insertAdjacentHTML("beforeend", `<footer class="footer"><div class="wrap"><span><b>Lexeme</b> · তথ্য: <a href="https://www.wikidata.org/wiki/Wikidata:Lexicographical_data" target="_blank" rel="noopener">উইকি উপাত্ত লেক্সিম</a> (CC0)</span><span>নির্মাতা: <a href="https://www.wikidata.org/wiki/User:Aishik_Rehman" target="_blank" rel="noopener">ঐশিক রেহমান (User:Aishik Rehman)</a></span></div></footer>`);
 }
 
 /* shared renderers */
@@ -185,7 +203,7 @@ function descendantsTree(t, rootId, rootNode) {
   return htree(rootId, kids, node, t.labels, { edgeLabel: e => (e.kind === "compound" ? "গঠিত" : "উদ্ভূত"), maxDepth: 5 });
 }
 const skeleton = n => Array.from({ length: n }, () => `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="width:80%;margin-top:8px"></div></div>`).join("");
-const LETTERS = "অ আ ই ঈ উ ঊ ঋ এ ঐ ও ঔ ক খ গ ঘ ঙ চ ছ জ ঝ ঞ ট ঠ ড ঢ ণ ত থ দ ধ ন প ফ ব ভ ম য র ল শ ষ স হ ড় ঢ় য়".split(" ");
+const LETTERS = lettersOf(getLang());
 
 initChrome();
 // Links marked data-mode="advanced" open the search page in advanced mode (remembered, not put in the URL).

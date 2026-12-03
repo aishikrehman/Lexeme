@@ -398,7 +398,7 @@ function drawAll(play) {
   P.regions.forEach((r, k) => { const x0 = Math.max(0, xOf(r.a)), x1 = Math.min(W, xOf(r.b)); if (x1 < 0 || x0 > W) return;
     const col = REG_COLORS[k % REG_COLORS.length]; g.fillStyle = col + (r.skip ? "0d" : "1f"); g.fillRect(x0, 0, x1 - x0, Hh);
     g.fillStyle = r.skip ? COL.ln2 : col; g.fillRect(x0, 0, x1 - x0, 4 * d);
-    g.font = `${11 * d}px "Noto Serif Bengali", sans-serif`; g.fillStyle = r.skip ? COL.mu : COL.tx;
+    g.font = `${11 * d}px "Google Sans", "Noto Serif Bengali", sans-serif`; g.fillStyle = r.skip ? COL.mu : COL.tx;
     if (x1 - x0 > 30 * d) g.fillText(`${toBn(k + 1)}${r.name ? " · " + r.name : ""}${r.skip ? " (বাদ)" : ""}`.slice(0, Math.floor((x1 - x0) / (6 * d))), x0 + 6 * d, 18 * d);
     if (k) { g.fillStyle = COL.ln2; g.fillRect(x0, 0, d, Hh); } });
   if (V.spec) drawSpec(g, W, Hh);
