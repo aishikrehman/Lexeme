@@ -172,9 +172,9 @@ function pager(cur, pages, href) {
   if (pages <= 1) return "";
   const set = new Set([1, pages, cur - 2, cur - 1, cur, cur + 1, cur + 2].filter(p => p >= 1 && p <= pages));
   const nums = [...set].sort((a, b) => a - b); let out = "", last = 0;
-  if (cur > 1) out += `<a href="${href(cur - 1)}" rel="prev">← আগের</a>`;
+  if (cur > 1) out += `<a href="${href(cur - 1)}" rel="prev">← আগের পাতা</a>`;
   for (const n of nums) { if (n - last > 1) out += `<span class="muted">…</span>`; out += `<a href="${href(n)}"${n === cur ? ' aria-current="page"' : ""}>${toBn(n)}</a>`; last = n; }
-  if (cur < pages) out += `<a href="${href(cur + 1)}" rel="next">পরের →</a>`;
+  if (cur < pages) out += `<a href="${href(cur + 1)}" rel="next">পরের পাতা →</a>`;
   return `<nav class="pager" aria-label="পাতা">${out}</nav>`;
 }
 /* Compact left-to-right tree. `childrenOf(id)` → [{ id, edge }], `node(id)` → { lemma, language, gloss }.

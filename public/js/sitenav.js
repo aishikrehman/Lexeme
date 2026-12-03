@@ -133,7 +133,7 @@ const LXLang = {
       packs.map(l => [l.qid, l.native, l === cur]), q => LXLang.setDict(q, true));
     const ui = window.LX_UI || "bn";
     const lb = pick("ui-pick", "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>", "সাইট", "সাইটের ভাষা — মেনু, বোতাম আর লেখা কোন ভাষায় দেখাবে",
-      packs.map(l => [l.code, l.native, l.code === ui]), code => LXLang.setUi(code));
+      (window.LX_UIS || packs.map(l => ({ code: l.code, name: l.native }))).map(u => [u.code, u.name, u.code === ui]), code => LXLang.setUi(code));
     nav.querySelector(".sn-in").insertBefore(dp, tb); nav.querySelector(".sn-in").insertBefore(lb, tb);
   }
   // keep the desktop header on one row: if it wraps, hide captions, then link icons, then button words

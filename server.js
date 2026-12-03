@@ -15,7 +15,7 @@ const FOOT = require("./lib/footer");
 const SSR = require("./lib/ssr"); // <noscript> content: pages keep working with JavaScript blocked
 const PANEL = require("./lib/panel"); // /settings, /feedback, /admin — server-made pages
 const STORE = require("./lib/store");
-const I18N = require("./lib/i18n"); // interface language (lib/lang/<code>.ui.js) // স্টুডিও লিব্রে: recordings and word lists per logged-in user // titles, descriptions, structured data, sitemap // Wikimedia OAuth 1.0a login, server-side (secret stays here)
+const I18N = require("./lib/i18n"), UIDATA = require("./lib/uidata"); // interface language (lib/lang/<code>.ui.js) // স্টুডিও লিব্রে: recordings and word lists per logged-in user // titles, descriptions, structured data, sitemap // Wikimedia OAuth 1.0a login, server-side (secret stays here)
 
 // Port: PORT, or `node server.js 3001`, or the port of the public URL (oauth.local.json "publicUrl"), else 3000.
 const PORT = +process.env.PORT || +process.argv[2] || +(OAUTH1.publicUrl && new URL(OAUTH1.publicUrl).port) || 3000;
@@ -67,23 +67,28 @@ const sourceOf = req => { const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req); 
 // Two separate choices, each from the account's settings when logged in, else a cookie, else English:
 //   site language (lang / lx_lang) — the interface;
 //   lemma language (dict / lx_dict) — which language's lexemes the dictionary, lists and the wizard work with.
-const CODES = CFG.languages.map(l => l.code);
+const CODES = CFG.languages.map(l => l.code), UI_CODES = CFG.uiLanguages;
 const cookieOf = (req, k) => (String(req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + k + "=([^;]*)")) || [])[1] || "";
-const choice = (pref, cookie) => req => {
+const choice = (pref, cookie, codes) => req => {
   const u = OAUTH1.loggedIn(req) && OAUTH1.userOf(req), p = u && STORE.getPrefs(u).data?.[pref];
-  if (CODES.includes(p)) return p;
-  const c = cookieOf(req, cookie); return CODES.includes(c) ? c : CFG.defaultLang;
+  if (codes.includes(p)) return p;
+  const c = cookieOf(req, cookie); return codes.includes(c) ? c : CFG.defaultLang;
 };
-const langOf = choice("lang", "lx_lang"), dictOf = choice("dict", "lx_dict");
-// the interface dictionaries, loaded once (a new language pack needs a restart anyway)
-// Names of word classes, features and languages need no dictionary: their English (Wikidata) names are in the config.
-const NAMES_EN = Object.fromEntries([...CFG.categories, ...Object.values(CFG.features || {}), ...CFG.languages].filter(x => x.bn && x.en).map(x => [x.bn, x.en]));
-const UI = {}; const uiT = code => (UI[code] = UI[code] || I18N.compile(code === "bn" ? {} : { ...(code === "en" ? NAMES_EN : {}), ...(() => { try { return require("./lib/lang/" + code + ".ui"); } catch (e) { return {}; } })() }));
-const translate = (req, h) => { const code = langOf(req); return code === "bn" ? h : I18N.html(h, uiT(code), code); };
+const langOf = choice("lang", "lx_lang", UI_CODES), dictOf = choice("dict", "lx_dict", CODES);
+// The interface dictionaries (lib/uidata.js: Wikidata labels and MediaWiki messages, English for the rest),
+// compiled again when their data part arrives.
+const UI = {}; const uiT = code => { const v = UIDATA.version(code); if (!UI[code] || UI[code].v !== v) UI[code] = { v, t: I18N.compile(UIDATA.dict(code)) }; return UI[code].t; };
+const translate = (req, h) => { const code = langOf(req); if (code === "bn") return h; h = I18N.html(h, uiT(code), code); return dirOf(code) === "rtl" ? h.replace(/<html lang="[^"]*"/, m => m + " dir=\"rtl\"") : h; };
+// writing direction of a site language, from the browser-independent Unicode data in Node (Urdu, Arabic: rtl)
+const dirOf = code => { try { const l = new Intl.Locale(code); return (l.getTextInfo?.() || l.textInfo)?.direction || "ltr"; } catch (e) { return "ltr"; } };
 const siteJson = () => { const s = STORE.site(); delete s.admins; return JSON.stringify(s).replace(/</g, "\\u003c"); };
 // Tell every page it is behind this server (clean links, wizard proxy) and who is logged in.
+// the site languages for the header picker, each named in itself (from Unicode data in Node, not typed in)
+const nativeName = c => { try { const n = new Intl.DisplayNames([c], { type: "language" }).of(c); return n.charAt(0).toLocaleUpperCase(c) + n.slice(1); } catch (e) { return c; } };
+UI_CODES.filter(c => c !== "bn").forEach(c => UIDATA.data(c)); // fetch (or read) each site language’s data part at start
+const UI_LIST = JSON.stringify(UI_CODES.map(c => ({ code: c, name: nativeName(c), dir: dirOf(c) }))).replace(/</g, "\\u003c");
 const nodeFlag = req => h => h.replace("<head>", () => { const code = langOf(req), dict = CFG.languages.find(l => l.code === dictOf(req));
-    return `<head><base href="/"><script>window.LX_UI = "${code}"; window.LX_LANG = "${dict.qid}";</script>` + (code === "bn" ? "" : `<script src="lib/lang/${code}.ui.js"></script><script src="lib/i18n.js"></script>`)
+    return `<head><base href="/"><script>window.LX_UI = "${code}"; window.LX_LANG = "${dict.qid}"; window.LX_UIS = ${UI_LIST};</script>` + (code === "bn" ? "" : `<script src="lib/lang/${code}.ui.js"></script><script src="lib/i18n.js"></script>`)
       + `<link rel="preload" href="/fonts/GoogleSans-${code === "bn" ? "bengali" : "latin"}.woff2" as="font" type="font/woff2" crossorigin>`; }).replace("</head>", `<script>window.LX_NODE = true; window.LX_OAUTH1 = ${OAUTH1.enabled}; window.LX_PASTEBACK = ${OAUTH1.pasteBack}; window.LX_USER = ${JSON.stringify(OAUTH1.loggedIn(req) ? OAUTH1.userOf(req) || "অ্যাকাউন্ট" : "").replace(/</g, "\\u003c")}; window.LX_CAN_EDIT = ${OAUTH1.canEdit(req)}; window.LX_GRANTS = ${JSON.stringify(OAUTH1.grantsOf(req)).replace(/</g, "\\u003c")}; window.LX_OAUTH_CLIENT = ${JSON.stringify(process.env.OAUTH_CLIENT_ID || CFG.oauthClientId || "")}; window.LX_SITE = ${siteJson()}; window.LX_ADMIN = ${PANEL.isAdmin(OAUTH1.loggedIn(req) && OAUTH1.userOf(req))}; window.LX_SOURCE = ${JSON.stringify(sourceOf(req))}; window.LX_PREFS = ${prefsOf(req)};</script></head>`).replace("<!--NODE-->", "<script>window.LX_PROXY = true;</script>")
   .replace(/<\/body>/, m => (/class="sd-body"|<body[^>]*class="[^"]*\bwz\b|id="single"/.test(h) ? "" : FOOT.footer(STORE.site(), { wikt: !wiktOff(req) })) + m); // the footer, on every page but the work tools (studio, lexeme wizard, bulk)
 
@@ -264,7 +269,11 @@ const server = http.createServer(async (req, res) => {
       req.lxUi = langOf(req); const ns = await SSR.noscript(name, m, url, STORE.site(), dictOf(req)); // the page's content for browsers without JavaScript
       return sendFile(res, path.join(PUB, name), h => stamp(translate(req, rename(SEO.apply(nodeFlag(req)(h), req, name, m)).replace(/<body[^>]*>/, b => b + ns)))); } }
     // Only the reader engine files are shared with browsers (not oauth1.js and other server code).
-    if (/^\/lib\/((config|wikidata|lexindex|reader|wiktparse|i18n)|lang\/[a-z]{2,3}(\.ui)?)\.js$/.test(p)) return sendFile(res, path.join(LIB, p.slice(5)), null, req);
+    // a site language's dictionary is made here (lib/uidata.js), not read from a file
+    { const m = p.match(/^\/lib\/lang\/([a-z]{2,3})\.ui\.js$/);
+      if (m && UI_CODES.includes(m[1]) && m[1] !== "bn") { await UIDATA.ready(m[1]).catch(() => {});
+        return send(res, 200, `(window.LX = window.LX || {}).ui = ${JSON.stringify(UIDATA.dict(m[1])).replace(/</g, "\\u003c")};`, "application/javascript; charset=utf-8", { "Cache-Control": "public, max-age=3600" }); } }
+    if (/^\/lib\/((config|wikidata|lexindex|reader|wiktparse|i18n)|lang\/[a-z]{2,3})\.js$/.test(p)) return sendFile(res, path.join(LIB, p.slice(5)), null, req);
     if (p.startsWith("/lib/")) return send(res, 404, "Not found", "text/plain; charset=utf-8");
     const file = path.normalize(path.join(PUB, p));
     if (!file.startsWith(PUB)) return send(res, 403, "Forbidden", "text/plain; charset=utf-8");
@@ -280,5 +289,5 @@ server.listen(PORT, () => {
   if (OAUTH1.enabled) console.log(`OAuth login: callback ${OAUTH1.callbackUrl} — open the site at ${OAUTH1.publicUrl || "the consumer's callback host"}`);
   // Build (or load from cache/) the local word index of every language right away, so searches are instant.
   const IX = require("./lib/lexindex");
-  R.config().then(c => c.languages.forEach(l => l.qid && IX.get(l.qid))).catch(() => {}); // reader languages only
+  { const d = CFG.languages.find(l => l.code === CFG.defaultLang); if (d) IX.get(d.qid); } // only the default language at start; the others load when first used (lib/lexindex.js keeps a few)
 });
